@@ -17,13 +17,15 @@ export interface EffectsNode {
   check?: 'compiled' | 'unchecked' | 'stale'
   viaSuggested?: boolean
   importance?: number
+  /** All-decisions map only: the decision's domain, its labelled area. */
+  area?: string
 }
 
 export interface EffectsEdge {
   id: string
   source: string
   target: string
-  type: 'depends_on' | 'comes_from' | 'supersedes'
+  type: 'depends_on' | 'comes_from' | 'supersedes' | 'contradicts' | 'scoped'
   suggested?: boolean
   derived?: boolean
   freshness?: Freshness
@@ -102,4 +104,26 @@ export interface EffectsActions {
   onCommit?: (focus: string, resolutions: Record<string, Resolution>) => void | Promise<void>
   onCancel?: (focus: string) => void
   onRefocus?: (branchId: string) => void
+  /** All-decisions map: a decision was clicked; the host reads its effects and shows the one-decision view. */
+  onFocusDecision?: (decisionId: string) => void
+}
+
+/** UX-EFFECTS-ALL-DECISIONS-VIEW-1: smart-memory-graph contracts/decision-effects.json #/$defs/MapInfo. */
+export interface MapInfo { shown: number, total: number, cap: number, truncated: boolean, totalIsLowerBound?: boolean }
+
+/** #/$defs/DecisionMap: every decision of the workspace (capped) and the links between them. */
+export interface DecisionMapSnapshot {
+  data: { nodes: EffectsNode[], edges: EffectsEdge[] }
+  focus: string
+  today: string
+  phase: 'standing'
+  review: DecisionEffectsSnapshot['review']
+  map: MapInfo
+}
+
+/** Props added to DecisionEffects: 'all' with a map draws every decision; onScope adds the toggle. */
+export interface DecisionEffectsScopeProps {
+  scope?: 'all' | 'one'
+  map?: DecisionMapSnapshot
+  onScope?: (scope: 'all' | 'one') => void
 }

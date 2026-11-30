@@ -19,7 +19,7 @@ function monthTicks(first, today) {
   return ticks;
 }
 
-export function RulesSlider({ first, loadingRange, today, drawnDate, pending, date, showRetired, onDate, onRetired }) {
+export function RulesSlider({ first, loadingRange, today, drawnDate, pending, date, showRetired, onDate, onRetired, extra, retiredLabel = 'Show retired' }) {
   const drag = useRef(null);
   function finishDrag() {
     const value = drag.current?.date;
@@ -46,8 +46,9 @@ export function RulesSlider({ first, loadingRange, today, drawnDate, pending, da
       <div className="de-months" aria-hidden="true">{monthTicks(first, today).map(tick =>
         <span key={tick.position} style={{ left: tick.position + '%' }}>{tick.label}</span>)}</div>
     </div>
+    {extra}
     <button onClick={() => onDate(today)} disabled={date === today}>Today</button>
-    <label><input type="checkbox" checked={showRetired} onChange={e => onRetired(e.target.checked)} /> Show retired</label>
+    <label><input type="checkbox" checked={showRetired} onChange={e => onRetired(e.target.checked)} /> {retiredLabel}</label>
   </div>;
 }
 
@@ -121,7 +122,7 @@ export function DropCard({ drop, label, chosen, onReplace, onCancel, busy }) {
   return <section className="de-detail de-drop-card" aria-label="Requirement dropped">
     <p><b>Replaces {label}.</b> Drops: {drop.dropped}</p>
     {chosen ? <p>Replacing anyway.</p> : <div className="de-actions">
-      {onReplace && <button className="de-primary" disabled={busy} onClick={() => onReplace(drop.id)}>Replace anyway</button>}
+      {onReplace && <button className="de-caution" disabled={busy} onClick={() => onReplace(drop.id)}>Replace anyway</button>}
       <button disabled={busy || !onCancel} onClick={onCancel}>Cancel</button>
     </div>}
   </section>;
@@ -157,6 +158,7 @@ function nextStep(effects, unsettled, review, onSave, canSave, dropsOpen) {
   if (!onSave) return 'Saving is unavailable for this preview.';
   if (!canSave && effects.conflict_check?.state === 'partial') return 'Saving waits for a full check of every related rule.';
   if (!canSave) return 'Saving waits for a complete conflict check. Refresh the preview to check again.';
+  if (unsettled.length && dropsOpen) return 'Resolve the conflict with the rule in force, then choose Replace anyway or Cancel for the dropped requirement.';
   if (unsettled.length) return 'Resolve the conflict with the rule in force before saving.';
   if (dropsOpen) return 'This draft drops a requirement of the rule it replaces. Choose Replace anyway or Cancel.';
   if (effects.policy === 'propose') return 'Send the proposal for review to request approval.';

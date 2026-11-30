@@ -97,3 +97,40 @@ export function graphLinks(data, effects, nodes, today, path, choices) {
   }
   return links;
 }
+
+// =============================================================================
+// All-decisions map (UX-EFFECTS-ALL-DECISIONS-VIEW-1)
+// =============================================================================
+
+const mapLabels = { supersedes: 'replaces', depends_on: 'depends on', contradicts: 'conflicts', scoped: 'scoped' };
+const mapKinds = { supersedes: 'supersedes', depends_on: 'depends_on', contradicts: 'conflict', scoped: 'settled' };
+
+/** The marks a node is drawn with on the map: the draft's when one is shown, else today's review marks. */
+export function mapEffects(map, draft) {
+  if (draft) return draft;
+  return { focus: null, today: map.today, phase: 'standing', review: map.review || [], replaces: [], conflicts: [] };
+}
+
+/** Every decision of the map in force or replaced on ``date`` (none made after it), the links between them, and a
+ *  draft with what it would replace, conflict with and send to review highlighted among all the others. */
+export function mapWindow(map, draft, date, showRetired, choices = {}) {
+  const nodes = map.data.nodes.filter(n => n.validFrom <= date && (showRetired || !(n.retiredAt && n.retiredAt <= date)));
+  const today = date === map.today;
+  const draftNode = today && draft ? draft.data.nodes.find(n => n.id === draft.focus) : null;
+  const shown = draftNode && !nodes.some(n => n.id === draftNode.id) ? [...nodes, draftNode] : nodes;
+  const ids = new Set(shown.map(n => n.id));
+  const links = [];
+  for (const e of map.data.edges) {
+    if (!ids.has(e.source) || !ids.has(e.target) || !mapLabels[e.type]) continue;
+    links.push({ source: e.source, target: e.target, kind: mapKinds[e.type], label: mapLabels[e.type] });
+  }
+  if (draftNode) links.push(...graphLinks({ edges: [] }, draft, shown, true, [], choices));
+  return { nodes: shown, links };
+}
+
+/** "Showing N of M decisions", with "at least" when the server could not count them all. */
+export function mapCountLabel(info, shownToday) {
+  if (!info) return `${shownToday} decisions`;
+  const total = (info.totalIsLowerBound ? 'at least ' : '') + info.total;
+  return info.truncated ? `Showing ${info.shown} of ${total} decisions` : `${info.total} decisions`;
+}

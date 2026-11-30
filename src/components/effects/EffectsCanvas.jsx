@@ -8,11 +8,22 @@ const height = 136;
 // A source note is a small chip, a decision is a full card.
 export const nodeSize = node => node.type === 'note' ? { width: 150, height: 44 } : { width, height };
 
-function layout(nodes, links, extras) {
-  const graph = new dagre.graphlib.Graph({ multigraph: true });
-  graph.setGraph({ rankdir: 'LR', ranksep: 28, nodesep: 30, marginx: 22, marginy: 24 });
+const areaKey = area => 'de-area:' + area;
+
+// `groups`: the all-decisions map draws each decision inside a labelled box of its area (its domain).
+function layout(nodes, links, extras, groups) {
+  const compound = groups && nodes.some(n => n.area);
+  const graph = new dagre.graphlib.Graph({ multigraph: true, compound });
+  graph.setGraph({ rankdir: 'LR', ranksep: compound ? 46 : 28, nodesep: 30, marginx: 22, marginy: 24 });
   graph.setDefaultEdgeLabel(() => ({}));
   nodes.forEach(n => graph.setNode(n.id, nodeSize(n)));
+  if (compound) {
+    for (const n of nodes) {
+      if (!n.area) continue;
+      if (!graph.hasNode(areaKey(n.area))) graph.setNode(areaKey(n.area), { label: n.area, paddingTop: 34 });
+      graph.setParent(n.id, areaKey(n.area));
+    }
+  }
   links.forEach((link, i) => graph.setEdge(link.source, link.target,
     { width: Math.max(32, link.label.length * 7 + 12), height: 22, labelpos: 'c' }, String(i)));
   extras.forEach(({ key, anchor }) => {
@@ -21,6 +32,24 @@ function layout(nodes, links, extras) {
   });
   dagre.layout(graph);
   return graph;
+}
+
+export function areaTitle(area) {
+  return area.replace(/[-_]+/g, ' ').replace(/^./, c => c.toUpperCase());
+}
+
+function AreaBoxes({ graph, nodes }) {
+  const areas = [...new Set(nodes.map(n => n.area).filter(Boolean))];
+  return areas.map(area => {
+    const box = graph.node(areaKey(area));
+    if (!box || !Number.isFinite(box.width)) return null;
+    const x = box.x - box.width / 2;
+    const y = box.y - box.height / 2 - 16;
+    return <g key={area} className="de-area" data-area={area}>
+      <rect x={x} y={y} width={box.width} height={box.height + 16} rx="12" />
+      <text x={x + 12} y={y + 20}>{areaTitle(area)}</text>
+    </g>;
+  });
 }
 
 export function FreshnessChip({ result }) {
@@ -91,15 +120,16 @@ export function formatDate(date) {
     .format(new Date(date + 'T00:00:00Z'));
 }
 
-export default function EffectsCanvas({ loading, nodes, links, effects, date, path, choices, extras, onSelect, onConflict, onSuggestion }) {
+export default function EffectsCanvas({ loading, nodes, links, effects, date, path, choices, extras, onSelect, onConflict, onSuggestion, groups = false, empty }) {
   const id = 'de' + useId().replace(/[^a-zA-Z0-9_-]/g, '');
-  const graph = useMemo(() => layout(nodes, links, extras), [nodes, links, extras]);
-  if (!nodes.length) return <p className="de-empty" aria-busy={loading}>No rules in force on this date.</p>;
+  const graph = useMemo(() => layout(nodes, links, extras, groups), [nodes, links, extras, groups]);
+  if (!nodes.length) return <p className="de-empty" aria-busy={loading}>{empty || 'No rules in force on this date.'}</p>;
   const { width: w, height: h } = graph.graph();
   return <EffectsViewport loading={loading} key={w + ':' + h} width={w} height={h}>
       <defs>{markers(id)}</defs>
+      {groups && <AreaBoxes graph={graph} nodes={nodes} />}
       {links.map((edge, i) => {
-        const marker = ['conflict', 'ripple', 'why', 'replaces'].includes(edge.kind) ? edge.kind : 'link';
+        const marker = edge.kind === 'supersedes' ? 'replaces' : ['conflict', 'ripple', 'why', 'replaces'].includes(edge.kind) ? edge.kind : 'link';
         return <Edge key={i} edge={edge} geometry={graph.edge(edge.source, edge.target, String(i))}
           dim={path.length > 0 && edge.kind !== 'why'} marker={id + marker} onConflict={onConflict} onSuggestion={onSuggestion} />;
       })}
