@@ -57,6 +57,8 @@ import { classifyGraphKey, describeDeletion, isEditableTarget } from '../core/gr
  * @param {boolean} [props.enableGrounding=false] - Detail panel "Ground" (Wikipedia picker). Hidden by default:
  *   Accept does not save anywhere yet.
  * @param {boolean} [props.enableDecisionTools=false] - Decision block "Find conflicts" and "Load provenance".
+ * @param {function(string): import('react').ReactNode} [props.renderDecisionAction] - Host control drawn in the decision
+ *   panel next to Show ripple, called with the selected decision's id (live graph only, not a snapshot). Absent = nothing.
  *   Hidden by default (the local Lite server has no routes for them).
  * @param {boolean} [props.enableSvgExport=false] - Export > SVG. Hidden by default: needs the cytoscape-svg plugin.
  * @param {string} [props.replayRunId] - When set, replays a specific run (passes runId+fromSeq:0)
@@ -134,6 +136,7 @@ function WorkspaceGraph({
   enableEntityEditing = false,
   enableGrounding = false,
   enableDecisionTools = false,
+  renderDecisionAction,
   enableSvgExport = false,
   className = '',
   onNodeOpen,
@@ -972,6 +975,7 @@ function WorkspaceGraph({
               enableEntityEditing={enableEntityEditing}
               enableGrounding={enableGrounding}
               enableDecisionTools={enableDecisionTools}
+              renderDecisionAction={!snapshot ? renderDecisionAction : undefined}
             />
           </div>
         )}

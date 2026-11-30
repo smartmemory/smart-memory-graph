@@ -24,8 +24,9 @@ const EDGES_PAGE_SIZE = 10;
  * @param {boolean} [props.enableEntityEditing=false] - type change, rename, remove grounding
  * @param {boolean} [props.enableGrounding=false] - Ground button and Wikipedia picker
  * @param {boolean} [props.enableDecisionTools=false] - decision conflicts and provenance
+ * @param {function(string): import('react').ReactNode} [props.renderDecisionAction] - host action next to Show ripple
  */
-export default function DetailPanel({ node, rippleCanvas, edges = [], onClose, onExpand, expanding, onNodeUpdate, onDelete, adapter, onDecisionChainHighlight, onSelectId, onHopReplay, hopReplayState, enableEntityEditing = false, enableGrounding = false, enableDecisionTools = false, daemon = false, decisionUnavailable, readOnlyReason, deleteUnavailable, expandStatus }) {
+export default function DetailPanel({ node, rippleCanvas, edges = [], onClose, onExpand, expanding, onNodeUpdate, onDelete, adapter, onDecisionChainHighlight, onSelectId, onHopReplay, hopReplayState, enableEntityEditing = false, enableGrounding = false, enableDecisionTools = false, renderDecisionAction, daemon = false, decisionUnavailable, readOnlyReason, deleteUnavailable, expandStatus }) {
   const [edgesShown, setEdgesShown] = useState(EDGES_PAGE_SIZE);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -289,6 +290,7 @@ export default function DetailPanel({ node, rippleCanvas, edges = [], onClose, o
             onChainHighlight={onDecisionChainHighlight}
             onSelectId={onSelectId}
             toolsEnabled={enableDecisionTools}
+            renderDecisionAction={renderDecisionAction}
           />
         )}
 

@@ -29,8 +29,10 @@ import {
  * @param {function(string[]|null): void} [props.onChainHighlight] - Apply chain highlight to canvas
  * @param {function(string): void} [props.onSelectId] - Navigate to another node by id
  * @param {boolean} [props.toolsEnabled=true] - Show "Find conflicts" and "Load provenance" (GraphExplorer passes enableDecisionTools, default off)
+ * @param {function(string): import('react').ReactNode} [props.renderDecisionAction] - Host action drawn next to Show ripple
+ *   for this decision (called with its id). The package knows nothing about what it does; absent = nothing drawn.
  */
-export default function DecisionDetailBlock({ node, rippleCanvas, adapter, onChainHighlight, onSelectId, toolsEnabled = true, daemon = false, decisionUnavailable = daemon ? 'Unavailable through this daemon' : null }) {
+export default function DecisionDetailBlock({ node, rippleCanvas, adapter, onChainHighlight, onSelectId, toolsEnabled = true, renderDecisionAction, daemon = false, decisionUnavailable = daemon ? 'Unavailable through this daemon' : null }) {
   const [conflicts, setConflicts] = useState(null);
   const [conflictError, setConflictError] = useState(null);
   const [conflictLoading, setConflictLoading] = useState(false);
@@ -148,9 +150,7 @@ export default function DecisionDetailBlock({ node, rippleCanvas, adapter, onCha
         </span>
       </div>
 
-      {rippleCanvas && adapter?.getDecisionEffects && (
-        <RippleControl key={node.id} cy={rippleCanvas} id={node.id} adapter={adapter} />
-      )}
+      <DecisionActions node={node} rippleCanvas={rippleCanvas} adapter={adapter} renderDecisionAction={renderDecisionAction} />
 
       {node.decision_type && DECISION_TYPES.includes(node.decision_type) && (
         <div className="text-xs text-foreground dark:text-slate-300">
@@ -299,5 +299,18 @@ export default function DecisionDetailBlock({ node, rippleCanvas, adapter, onCha
       </div>
       </>)}
     </section>
+  );
+}
+
+// Show ripple and the host's own decision action share one row, in the ripple button style.
+function DecisionActions({ node, rippleCanvas, adapter, renderDecisionAction }) {
+  const ripple = rippleCanvas && adapter?.getDecisionEffects;
+  const hostAction = renderDecisionAction ? renderDecisionAction(node.id) : null;
+  if (!ripple && !hostAction) return null;
+  return (
+    <div className="sm-decision-actions">
+      {ripple && <RippleControl key={node.id} cy={rippleCanvas} id={node.id} adapter={adapter} />}
+      {hostAction && <div className="sm-ripple-controls" data-testid="decision-host-action">{hostAction}</div>}
+    </div>
   );
 }
