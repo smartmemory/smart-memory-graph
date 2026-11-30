@@ -22,6 +22,8 @@ import { useGraphInteraction } from '../hooks/useGraphInteraction';
 import { useMultiHopReplay } from '../hooks/useMultiHopReplay';
 import { useUrlState } from '../hooks/useUrlState';
 import { graphNodeToCyElement, graphEdgeToCyElement } from '../internal/cytoscapeConvert';
+import { computeBridges, bridgeToCyElement, BRIDGE_LIMITS } from '../core/bridgeLinks';
+import { drawnCounts } from '../internal/drawnCounts';
 import { classifyGraphKey, describeDeletion, isEditableTarget } from '../core/graphKeyboard';
 
 /**
@@ -147,6 +149,7 @@ function WorkspaceGraph({
   active: attached = true,
   documentVisible = true,
   keepView = false,
+  extractedDetails = 'hidden',
 }) {
   // Data: controlled (data only), uncontrolled (adapter only), or hybrid (both).
   // Hybrid mode: adapter powers refresh/reconnect, external data merges as overlay.
@@ -217,7 +220,7 @@ function WorkspaceGraph({
   ]);
 
   const [filterSnapshot, setFilterSnapshot] = useState(null);
-  const filters = useGraphFilters(filterSnapshot?.nodes ?? nodes, filterSnapshot?.edges ?? edges, workspaceId);
+  const filters = useGraphFilters(filterSnapshot?.nodes ?? nodes, filterSnapshot?.edges ?? edges, workspaceId, { extractedDefault: extractedDetails });
 
   // Counts cover every loaded item once: the graph's own plus what an expand or the stream added.
   const typeCounts = useMemo(() => {
@@ -415,6 +418,38 @@ function WorkspaceGraph({
     getViewToken: () => multiHopRef.current?.viewGeneration(),
   });
   const { snapshot, asOfTime, handleTimeTravel } = interaction;
+
+  // UX-GRAPH-HIDE-EXTRACTED-BY-DEFAULT-1: memories joined only through a hidden extracted detail get
+  // one lighter, direct bridge link (rule, caps and work budget in core/bridgeLinks.js). Live graph only.
+  const bridgeResult = useMemo(() => {
+    if (snapshot || filters.extractedHiddenCount === 0) return { links: [], cut: null };
+    const activeEdges = filters.activeEdgeTypes;
+    return computeBridges(nodes, edges, filters.visibleNodeIds, {
+      shownEdge: (e) => !activeEdges || activeEdges.has(e.type || e.label),
+    });
+  }, [snapshot, nodes, edges, filters.visibleNodeIds, filters.activeEdgeTypes, filters.extractedHiddenCount]);
+  const bridges = bridgeResult.links;
+
+  // "88 shown, 239 hidden, 169 links": read from what the canvas draws (fix r1, L1), refreshed
+  // after each filter pass, bridge change and add or remove, one frame later.
+  const [drawn, setDrawn] = useState(null);
+  const drawnRaf = useRef(0);
+  const scheduleDrawnCount = useCallback(() => {
+    if (drawnRaf.current) return;
+    const run = () => { drawnRaf.current = 0; setDrawn(drawnCounts(cytoscape.cy.current)); };
+    drawnRaf.current = typeof requestAnimationFrame === 'function' ? requestAnimationFrame(run) : setTimeout(run, 0);
+  }, [cytoscape.cy]);
+  useEffect(() => {
+    const cy = cytoscape.cy.current;
+    if (!cytoscape.ready || !cy) return undefined;
+    cy.on('add remove', scheduleDrawnCount);
+    scheduleDrawnCount();
+    return () => { cy.removeListener('add remove', scheduleDrawnCount); };
+  }, [cytoscape.ready, cytoscape.cy, scheduleDrawnCount]);
+  const viewCounts = useMemo(() => {
+    if (snapshot || !drawn) return null;
+    return { ...drawn, bridgeCut: drawn.bridges > 0 ? bridgeResult.cut : null, bridgeMax: BRIDGE_LIMITS.MAX_TOTAL };
+  }, [snapshot, drawn, bridgeResult.cut]);
   historicalRef.current = !!snapshot;
   const temporalHandler = useRef(handleTimeTravel);
   temporalHandler.current = handleTimeTravel;
@@ -432,8 +467,16 @@ function WorkspaceGraph({
     lastTimeHash.current = urlState;
   }, [urlState, daemon, adapter?.getTemporalSnapshot, interaction.setTimeTravelOpen]);
 
+  // Explore Hops and Expand walk through extracted details hidden by the default and show the ones
+  // on the steps reached (UX-GRAPH-HIDE-EXTRACTED-BY-DEFAULT-1).
+  const hopRevealRef = useRef(null);
+  hopRevealRef.current = filters.showExtracted ? null : {
+    canShow: (node) => node.data('category') === 'entity',
+    show: (ids) => filters.revealNodes('pick', ids),
+  };
   const multiHop = useMultiHopReplay({
     cytoscape,
+    revealRef: hopRevealRef,
     fetchNeighbors: !snapshot ? interaction.fetchNeighborRows : null,
     addNeighbors: interaction.addFetchedRows,
     rootRef,
@@ -581,12 +624,32 @@ function WorkspaceGraph({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nodes, edges, cytoscape.ready, loading, snapshot, active]);
 
+  // Draw the bridge links after the merge (so their ends exist) and before the filter pass.
+  useEffect(() => {
+    if (!active || !cytoscape.ready) return;
+    cytoscape.setBridgeLinks(bridges.map(bridgeToCyElement));
+    scheduleDrawnCount();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bridges, cytoscape.ready, active]);
+
+  // Switching extracted details on or off changes what is drawn a lot: lay out again.
+  const lastShowExtracted = useRef(filters.showExtracted);
+  useEffect(() => {
+    if (lastShowExtracted.current === filters.showExtracted) return;
+    lastShowExtracted.current = filters.showExtracted;
+    if (!active || !cytoscape.ready || snapshot) return;
+    const raf = requestAnimationFrame(() => cytoscape.runLayout(interaction.layout));
+    return () => cancelAnimationFrame(raf);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filters.showExtracted]);
+
   // Apply filters whenever they change or Cytoscape becomes ready.
   // Only cytoscape.ready is included (not the whole cytoscape object) to avoid
   // re-triggering on unrelated state changes (selection mode, move mode).
   useEffect(() => {
     if (filterSnapshot !== snapshot) return;
     cytoscape.applyFilter(filters.visibleNodeIds, filters.activeEdgeTypes, filters.cascadeEdgeFilter);
+    scheduleDrawnCount();
     multiHop.refreshStep(); // a stepped view re-plans on what the filters now show
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filters.visibleNodeIds, filters.activeEdgeTypes, filters.cascadeEdgeFilter, cytoscape.ready, filterSnapshot, snapshot]);
@@ -789,8 +852,54 @@ function WorkspaceGraph({
   const legendAvailable = showOriginLegend !== false
     && nodes.some((n) => n.origin && n.origin !== 'unknown');
 
+  // A node about to be shown on purpose (search hit, picked hit, path) that no layout has placed
+  // while it was hidden goes beside a shown neighbour.
+  const placeBesideShown = useCallback((ids) => {
+    const cy = cytoscape.cy.current;
+    if (!cy) return;
+    for (const id of ids) {
+      const node = cy.getElementById(id);
+      if (!node.length || !node.hasClass('dimmed')) continue;
+      const anchor = node.connectedEdges().not('.bridge').connectedNodes().not(node).not('.dimmed').first();
+      if (!anchor.length) continue;
+      const p = anchor.position();
+      const angle = Math.random() * Math.PI * 2;
+      node.position({ x: p.x + 70 * Math.cos(angle), y: p.y + 70 * Math.sin(angle) });
+    }
+  }, [cytoscape.cy]);
+
+  // Reveal decisions read what the filters and picks show WITHOUT the current search's reveals, so a
+  // match an earlier search revealed is still counted as needing a reveal (M1, fix r1).
+  const baseShown = filters.shownWithoutSearch || filters.visibleNodeIds;
+  const hiddenOf = useCallback((ids) => (ids || []).filter((id) => !baseShown.has(id)), [baseShown]);
+
+  // A search hit on a hidden node shows it for as long as it matches the current search.
+  const { handleSearch: interactionSearch } = interaction;
+  const { revealNodes } = filters;
+  const handleSearch = useCallback((ids) => {
+    const hidden = hiddenOf(ids);
+    placeBesideShown(hidden);
+    revealNodes('search', hidden);
+    interactionSearch(ids);
+  }, [hiddenOf, placeBesideShown, revealNodes, interactionSearch]);
+
+  // A path through hidden nodes shows them.
+  useEffect(() => {
+    const path = interaction.pathResult?.path;
+    if (!path?.length) return;
+    const hidden = hiddenOf(path.map((n) => n.item_id || n.id));
+    if (!hidden.length) return;
+    placeBesideShown(hidden);
+    revealNodes('pick', hidden);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [interaction.pathResult]);
+
   const handleSearchNodeSelect = useCallback((id) => {
     const cy = cytoscape.cy.current;
+    if (hiddenOf([id]).length) {
+      placeBesideShown([id]);
+      revealNodes('pick', [id]);
+    }
     if (cy) {
       const node = cy.getElementById(id);
       if (node.length) {
@@ -798,7 +907,7 @@ function WorkspaceGraph({
         cy.animate({ center: { eles: node }, duration: 300 });
       }
     }
-  }, [cytoscape, interaction]);
+  }, [cytoscape, interaction, hiddenOf, placeBesideShown, revealNodes]);
 
   const { focusStatus, handleDecisionSelect } = useExplorerFocus({
     adapter, daemon, snapshot, asOfTime, loading, urlState, cytoscape, filters, interaction, historicalRef, restoredView,
@@ -909,6 +1018,9 @@ function WorkspaceGraph({
         selectionMode={cytoscape.selectionMode}
         onSelectionModeChange={cytoscape.setSelectionMode}
         stats={snapshot ? { nodes: snapshot.nodes.length, edges: snapshot.edges.length } : stats}
+        viewCounts={viewCounts}
+        showExtracted={filters.showExtracted}
+        onShowExtractedChange={!snapshot && (filters.availableTypes.entityTypes.length > 0 || filters.showExtracted !== (extractedDetails === 'shown')) ? filters.setShowExtracted : undefined}
         cy={cytoscape.cy}
         onCopyLink={interaction.handleCopyLink}
         timeUnavailable={enableTimeTravel && daemon}
@@ -937,7 +1049,7 @@ function WorkspaceGraph({
             searchBar={(
               <SearchBar
                 nodes={snapshot?.nodes ?? nodes}
-                onSearch={interaction.handleSearch}
+                onSearch={handleSearch}
                 onNodeSelect={handleSearchNodeSelect}
               />
             )}

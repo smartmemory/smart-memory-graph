@@ -74,7 +74,7 @@ function revealFrame(cy, frame, revealed, queue = false) {
       { style: { opacity: 1, 'border-width': frame.borderWidth, 'border-color': frame.color } },
       { duration: FADE_DURATION_MS, queue },
     );
-    node.connectedEdges().forEach((edge) => {
+    node.connectedEdges().not('.bridge').forEach((edge) => {
       if (!revealed.has(edge.source().id()) || !revealed.has(edge.target().id())) return;
       edge.animate(
         { style: { opacity: 0.7, 'line-color': frame.color, width: 2 } },
@@ -89,20 +89,46 @@ function revealFrame(cy, frame, revealed, queue = false) {
  * included), skipping anything a left-hand filter hides. "No hop limit, just no loops" (OWNER
  * 2026-11-27): the planner runs until nothing new is reachable and never revisits a node.
  */
-function planFromCanvas(cy, explore) {
+function planFromCanvas(cy, explore, canShow = null) {
+  // UX-GRAPH-HIDE-EXTRACTED-BY-DEFAULT-1: a node the host says may be shown on demand (an extracted
+  // detail hidden only by the default) is walked through like a shown one; unhideFrames shows it.
+  const usable = (node) => !node.hasClass('dimmed') || (canShow ? canShow(node) : false);
   const edges = [];
-  cy.edges().forEach((e) => {
-    if (e.hasClass('dimmed') || e.source().hasClass('dimmed') || e.target().hasClass('dimmed')) return;
+  // Bridge links are display only (bridgeLinks.js): never a hop. Real edges only (fix r1, M3).
+  cy.edges().not('.bridge').forEach((e) => {
+    if (!usable(e.source()) || !usable(e.target())) return;
+    if (e.hasClass('dimmed') && !e.source().hasClass('dimmed') && !e.target().hasClass('dimmed')) return;
     edges.push({ id: e.id(), source: e.source().id(), target: e.target().id() });
   });
   const isVisible = (id) => {
     const node = cy.getElementById(id);
-    return node.length > 0 && !node.hasClass('dimmed');
+    return node.length > 0 && usable(node);
   };
   const { hopNodeSets, capped } = planSteppedHops({
     seedId: explore.seedId, adjacency: buildAdjacency(edges), isVisible, forced: explore.forced,
   });
   return { frames: buildReplayPlan(hopNodeSets, { seedNodeId: explore.seedId }).frames, capped };
+}
+
+/** Show the on-demand-hidden nodes of `frames` now (and tell the host, so its filters agree). */
+function unhideFrames(cy, frames, reveal) {
+  if (!reveal?.canShow) return;
+  const ids = [];
+  for (const frame of frames) {
+    for (const nid of frame?.nodeIds || []) {
+      const node = cy.getElementById(nid);
+      if (!node.length || !node.hasClass('dimmed') || !reveal.canShow(node)) continue;
+      node.removeClass('dimmed');
+      ids.push(nid);
+    }
+  }
+  if (!ids.length) return;
+  for (const nid of ids) {
+    cy.getElementById(nid).connectedEdges().forEach((e) => {
+      if (!e.source().hasClass('dimmed') && !e.target().hasClass('dimmed')) e.removeClass('dimmed');
+    });
+  }
+  reveal.show(ids);
 }
 
 const frameKey = (frame) => (frame ? frame.nodeIds.join('\n') : '');
@@ -135,7 +161,7 @@ const sameFrames = (a, b) => a.length === b.length && a.every((f, i) => frameKey
  * @param {Object} [options.rootRef] - the explorer's root element: Escape counts only from inside it (or from the page)
  * @param {boolean} [options.active] - false while the explorer's tab is hidden: Escape is ignored
  */
-export function useMultiHopReplay({ cytoscape, fetchNeighbors = null, addNeighbors = null, rootRef = null, active = true }) {
+export function useMultiHopReplay({ cytoscape, fetchNeighbors = null, addNeighbors = null, rootRef = null, active = true, revealRef = null }) {
   const [replayState, setReplayState] = useState('idle');
   const [replayMode, setReplayMode] = useState(null); // 'step' | 'retrieval' | null
   const [activeHop, setActiveHop] = useState(-1);
@@ -230,6 +256,7 @@ export function useMultiHopReplay({ cytoscape, fetchNeighbors = null, addNeighbo
     const explore = exploreRef.current;
     if (!cy || !explore) return;
     stepFramesRef.current = frames;
+    unhideFrames(cy, frames.slice(0, active + 1), revealRef?.current);
     if (redraw) {
       revealedRef.current = new Set();
       dimAll(cy, new Set(frames.slice(0, active + 1).flatMap((f) => f.nodeIds)));
@@ -273,7 +300,7 @@ export function useMultiHopReplay({ cytoscape, fetchNeighbors = null, addNeighbo
       pending: new Map(),
     };
     stepRef.current = null;
-    const { frames, capped } = planFromCanvas(cy, exploreRef.current);
+    const { frames, capped } = planFromCanvas(cy, exploreRef.current, revealRef?.current?.canShow);
     setHopStats(null);
     setReplayMode('step');
     setReplayState('stepping');
@@ -290,7 +317,7 @@ export function useMultiHopReplay({ cytoscape, fetchNeighbors = null, addNeighbo
     const s = stepRef.current;
     const explore = exploreRef.current;
     if (!cy || !s || !explore || !cy.getElementById(explore.seedId).length) return;
-    const { frames, capped } = planFromCanvas(cy, explore);
+    const { frames, capped } = planFromCanvas(cy, explore, revealRef?.current?.canShow);
     if (capped === s.capped && sameFrames(frames, stepFramesRef.current)) return;
     applyStep(frames, Math.min(s.active, frames.length - 1), capped, true);
   }, [cytoscape, applyStep]);
@@ -341,7 +368,7 @@ export function useMultiHopReplay({ cytoscape, fetchNeighbors = null, addNeighbo
     explore.pending.clear();
     const hop = s.active + 1;
     explore.forced[hop] = [...(explore.forced[hop] || []), ...ids];
-    const { frames, capped } = planFromCanvas(cy, explore);
+    const { frames, capped } = planFromCanvas(cy, explore, revealRef?.current?.canShow);
     applyStep(frames, Math.min(hop, frames.length - 1), capped, true);
   }, [cytoscape, addNeighbors, applyStep]);
 
@@ -351,6 +378,7 @@ export function useMultiHopReplay({ cytoscape, fetchNeighbors = null, addNeighbo
     const s = stepRef.current;
     if (!cy || !s) return;
     if (s.active < s.total) {
+      unhideFrames(cy, [stepFramesRef.current[s.active + 1]], revealRef?.current);
       revealFrame(cy, stepFramesRef.current[s.active + 1], revealedRef.current);
       applyStep(stepFramesRef.current, s.active + 1, s.capped, false);
     } else if (s.more === 'available') {

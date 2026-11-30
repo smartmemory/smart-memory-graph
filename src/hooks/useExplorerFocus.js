@@ -9,6 +9,18 @@ export function useExplorerFocus({ adapter, daemon, snapshot, asOfTime, loading,
   const { selectNode, handleLayoutChange, closeDetailPanel, timeTravelError } = interaction;
   const currentUrlState = useRef(urlState);
   currentUrlState.current = urlState;
+  // UX-GRAPH-HIDE-EXTRACTED-BY-DEFAULT-1: a focus (Ask result, shared link, decision pick) that lands
+  // on an extracted detail hidden by the default shows it, as a search hit does.
+  const revealRef = useRef(null);
+  revealRef.current = (eles) => {
+    if (filters.showExtracted !== false || !filters.revealNodes) return;
+    const shown = filters.shownWithoutSearch || filters.visibleNodeIds;
+    const hidden = eles.nodes().filter((n) => n.data('category') === 'entity' && !(shown && shown.has(n.id())));
+    if (!hidden.length) return;
+    filters.revealNodes('pick', hidden.map((n) => n.id()));
+    // The other end may be hidden only because its one shown link went through the entity.
+    eles.removeClass('dimmed');
+  };
   const focusNode = useCallback(async (id, { decision = false, center = true } = {}) => {
     const cy = cytoscape.cy.current;
     if (!cy) return;
@@ -43,6 +55,7 @@ export function useExplorerFocus({ adapter, daemon, snapshot, asOfTime, loading,
       setFocusStatus({ error: true, message: 'The selected node is unavailable in this graph.' });
       return;
     }
+    revealRef.current(node);
     cy.elements(':selected').unselect();
     cytoscape.clearHighlights();
     selectNode(node.data());
@@ -67,13 +80,16 @@ export function useExplorerFocus({ adapter, daemon, snapshot, asOfTime, loading,
     const focusSelection = () => {
       if (relation) {
         const byId = cy.$id(relation);
-        const edge = byId.isEdge() ? byId : cy.edges().filter((candidate) =>
+        // A bridge link is display only, never a shared relation (fix r1, M3).
+        const edge = byId.isEdge() && !byId.hasClass('bridge') ? byId : cy.edges().not('.bridge').filter((candidate) =>
           `${candidate.source().id()}->${candidate.target().id()}:${candidate.data('type')}` === relation
         ).first();
         cy.elements(':selected').unselect();
         closeDetailPanel();
         cytoscape.clearHighlights();
-        if (!edge.length || !edge.visible()) {
+        if (edge.length) revealRef.current(edge.union(edge.connectedNodes()));
+        // Read the ends first: after a reveal an edge's cached visibility lags its ends' (cytoscape).
+        if (!edge.length || !edge.connectedNodes().every((n) => n.visible()) || !edge.visible()) {
           setFocusStatus({ error: true, message: 'The selected relation is unavailable in this graph view.' });
           return;
         }

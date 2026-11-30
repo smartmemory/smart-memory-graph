@@ -202,6 +202,9 @@ export function useCytoscape(containerRef, options = {}) {
         onNodeHoverRef.current(node.data(), pos);
       }
     });
+    // Bridge links carry their label ("Both mention ...") only while hovered.
+    cy.on('mouseover', 'edge.bridge', (evt) => { evt.target.addClass('hover-edge-visible'); });
+    cy.on('mouseout', 'edge.bridge', (evt) => { evt.target.removeClass('hover-edge-visible'); });
     cy.on('mouseout', 'node', () => {
       cy.batch(() => {
         cy.elements().removeClass('hover-dimmed hover-edge-visible hovered');
@@ -292,7 +295,7 @@ export function useCytoscape(containerRef, options = {}) {
         cy.edges().forEach((edge) => {
           const srcOk = visibleNodeIds.has(edge.source().id());
           const tgtOk = visibleNodeIds.has(edge.target().id());
-          const edgeOk = !visibleEdgeTypes || visibleEdgeTypes.has(edge.data('type'));
+          const edgeOk = !visibleEdgeTypes || edge.data('bridge') || visibleEdgeTypes.has(edge.data('type'));
           if (srcOk && tgtOk && edgeOk) {
             edge.removeClass('dimmed');
             nodesWithVisibleEdge.add(edge.source().id());
@@ -442,7 +445,14 @@ export function useCytoscape(containerRef, options = {}) {
     // its first animation frame is re-run, and a hidden document is waited out.
     const run = () => {
       countRelayoutRef.current.markLaidOut();
-      runCheckedLayout(cy, config, { onStop: fitOnStop, label: 'graph' });
+      // UX-GRAPH-HIDE-EXTRACTED-BY-DEFAULT-1: lay out what the filters show, so hidden nodes (the
+      // extracted details, by default) leave no holes. Hidden nodes keep their last position.
+      const runConfig = { ...config };
+      if (!layoutOptions.eles) {
+        const shown = cy.elements().not('.dimmed');
+        if (shown.nodes().length > 0 && shown.length < cy.elements().length) runConfig.eles = shown;
+      }
+      runCheckedLayout(cy, runConfig, { onStop: fitOnStop, label: 'graph' });
     };
 
     if (isFirstLayout) {
@@ -488,7 +498,8 @@ export function useCytoscape(containerRef, options = {}) {
       cy.edges().forEach((edge) => {
         const srcTypeOk = visibleNodeIds.has(edge.source().id());
         const tgtTypeOk = visibleNodeIds.has(edge.target().id());
-        const edgeTypeOk = !visibleEdgeTypes || visibleEdgeTypes.has(edge.data('type'));
+        // A bridge link (bridgeLinks.js) is not a stored relation type: the relation filter does not apply.
+        const edgeTypeOk = !visibleEdgeTypes || edge.data('bridge') || visibleEdgeTypes.has(edge.data('type'));
         if (srcTypeOk && tgtTypeOk && edgeTypeOk) {
           edge.removeClass('dimmed');
           nodesWithVisibleEdge.add(edge.source().id());
@@ -676,7 +687,32 @@ export function useCytoscape(containerRef, options = {}) {
       const node = cy.getElementById(nodeId);
       if (node.length) {
         node.select();
-        node.neighborhood().nodes().addClass('neighbor');
+        // Neighbours by real edges only: a bridge link is a display summary (fix r1, M3).
+        node.connectedEdges().not('.bridge').connectedNodes().not(node).addClass('neighbor');
+      }
+    });
+  }, []);
+
+  // UX-GRAPH-HIDE-EXTRACTED-BY-DEFAULT-1: replace the drawn bridge links with `elements`
+  // (bridgeToCyElement shapes). Diffed by id; a bridge whose end is not in the graph is skipped.
+  const setBridgeLinks = useCallback((elements) => {
+    const cy = cyRef.current;
+    if (!cy) return;
+    const wanted = new Map((elements || []).map((el) => [el.data.id, el]));
+    cy.batch(() => {
+      cy.edges('.bridge').forEach((e) => {
+        const def = wanted.get(e.id());
+        if (!def) e.remove();
+        else {
+          e.data(def.data);
+          wanted.delete(e.id());
+        }
+      });
+      for (const def of wanted.values()) {
+        if (!cy.getElementById(def.data.source).length || !cy.getElementById(def.data.target).length) continue;
+        const existing = cy.getElementById(def.data.id);
+        if (existing.length) existing.remove();
+        cy.add(def);
       }
     });
   }, []);
@@ -686,7 +722,7 @@ export function useCytoscape(containerRef, options = {}) {
     if (!cy) return [];
     const node = cy.getElementById(nodeId);
     if (!node.length) return [];
-    return node.connectedEdges().map((e) => {
+    return node.connectedEdges().not('.bridge').map((e) => {
       const data = e.data();
       // Enrich with the other node's label so DetailPanel can show names, not UUIDs
       const otherId = data.source === nodeId ? data.target : data.source;
@@ -942,6 +978,7 @@ export function useCytoscape(containerRef, options = {}) {
     highlightElements,
     selectNode,
     getConnectedEdges,
+    setBridgeLinks,
     applyClustering,
     removeClustering,
     setOnNodeClick,

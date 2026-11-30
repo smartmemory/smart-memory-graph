@@ -189,6 +189,20 @@ export function getCytoscapeStyles(theme = null, container = null) {
         'text-rotation': 'autorotate',
       },
     },
+    // UX-GRAPH-HIDE-EXTRACTED-BY-DEFAULT-1: a bridge link stands in for a hidden extracted detail
+    // two memories share. Lighter and dashed so it never reads as a stored relation; no arrow (it
+    // has no direction); its label ("Both mention ...") shows on hover only.
+    {
+      selector: 'edge.bridge',
+      style: {
+        width: 1,
+        'line-style': 'dashed',
+        'line-dash-pattern': [4, 4],
+        'target-arrow-shape': 'none',
+        opacity: 0.4,
+        label: '',
+      },
+    },
     // Selected edge
     {
       selector: 'edge:selected',
@@ -221,6 +235,20 @@ export function getCytoscapeStyles(theme = null, container = null) {
       selector: 'edge.hover-edge-visible',
       style: {
         color: edgeLabelHover,
+      },
+    },
+    {
+      selector: 'edge.bridge.hover-edge-visible',
+      style: {
+        label: 'data(bridgeLabel)',
+        opacity: 0.9,
+        'font-size': '9px',
+      },
+    },
+    {
+      selector: 'edge.bridge.hover-dimmed',
+      style: {
+        opacity: 0.1,
       },
     },
   ];

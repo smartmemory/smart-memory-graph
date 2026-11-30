@@ -36,6 +36,8 @@ const act_ = (f) => ({ m: [...f.activeMemoryTypes].sort(), e: [...f.activeEntity
 
 beforeEach(() => {
   uninstall = installDom();
+  // These cover the per-type picks while extracted details are on (UX-GRAPH-HIDE-EXTRACTED-BY-DEFAULT-1).
+  localStorage.setItem("graph:showExtracted", "1");
   warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
 afterEach(() => {
@@ -131,10 +133,11 @@ describe('left-bar type filter persistence', () => {
     vi.spyOn(Object.getPrototypeOf(localStorage), 'getItem').mockImplementation(() => { throw new Error('denied'); });
     vi.spyOn(Object.getPrototypeOf(localStorage), 'setItem').mockImplementation(() => { throw new Error('denied'); });
     mount(DATA, 'ws');
-    // one WARNING per read site: the type filters and the cascade-edge checkbox
-    expect(warn).toHaveBeenCalledTimes(2);
+    // one WARNING per read site: the type filters, the cascade-edge checkbox and the
+    // show-extracted switch (UX-GRAPH-HIDE-EXTRACTED-BY-DEFAULT-1)
+    expect(warn).toHaveBeenCalledTimes(3);
     act(() => latest.toggleMemoryType('working'));
     expect(act_(latest).m).toEqual(['episodic', 'semantic']);
-    expect(warn).toHaveBeenCalledTimes(3);
+    expect(warn).toHaveBeenCalledTimes(4);
   });
 });

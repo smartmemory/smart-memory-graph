@@ -100,6 +100,8 @@ export function applyGraphMerge(cy, elements, { afterMerge } = {}) {
   cy.batch(() => {
     // 1. Edges that are gone, or whose endpoints changed under the same id.
     cy.edges().forEach((e) => {
+      // View-only bridge links (bridgeLinks.js) are not in the payload; setBridgeLinks owns them.
+      if (e.data('bridge')) return;
       const def = edgeDefs.get(e.id());
       if (!def || def.data.source !== e.data('source') || def.data.target !== e.data('target')) {
         removed.push(e.id());

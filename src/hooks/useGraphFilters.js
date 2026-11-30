@@ -89,6 +89,33 @@ function serializeFamily(state, available) {
   return { hidden: available.filter((t) => !state.only.has(t)).sort() };
 }
 
+// UX-GRAPH-HIDE-EXTRACTED-BY-DEFAULT-1: extracted details (entity nodes) are hidden until the user
+// switches them on. The switch is one browser-wide choice (`graph:showExtracted`, '1' or '0'), so it
+// holds across workspaces, a page return and a reload. Absent = the host's default (`hidden` unless
+// the host passes `extractedDefault: 'shown'`). The per-workspace entity type picks above still
+// decide WHICH entity types show while the switch is on.
+export const SHOW_EXTRACTED_KEY = 'graph:showExtracted';
+
+export function loadShowExtracted(extractedDefault = 'hidden') {
+  const fallback = extractedDefault === 'shown';
+  let raw;
+  try {
+    raw = localStorage.getItem(SHOW_EXTRACTED_KEY);
+  } catch (err) {
+    warnFilters('storage unavailable for show-extracted read', err);
+    return fallback;
+  }
+  if (raw === '1') return true;
+  if (raw === '0') return false;
+  if (raw != null) warnFilters(`show-extracted value ${JSON.stringify(raw)} is not '1' or '0'`);
+  return fallback;
+}
+
+function saveShowExtracted(on) {
+  try { localStorage.setItem(SHOW_EXTRACTED_KEY, on ? '1' : '0'); }
+  catch (err) { warnFilters('storage unavailable for show-extracted write', err); }
+}
+
 function saveFilterStates(persistKey, states, available) {
   const body = { v: FILTER_STORAGE_VERSION };
   let any = false;
@@ -112,9 +139,15 @@ function saveFilterStates(persistKey, states, available) {
  * @param {GraphNode[]} nodes - Array of graph nodes
  * @param {GraphEdge[]} edges - Array of graph edges
  * @param {string} [persistKey] - Scope for the saved type choices (the workspace id); omitted = one default key
+ * @param {{ extractedDefault?: 'hidden'|'shown' }} [options] - extracted details before the user picks
  */
-export function useGraphFilters(nodes, edges, persistKey) {
+export function useGraphFilters(nodes, edges, persistKey, options = {}) {
+  const { extractedDefault = 'hidden' } = options;
   const [initial] = useState(() => loadFilterStates(persistKey));
+  const [showExtracted, setShowExtractedRaw] = useState(() => loadShowExtracted(extractedDefault));
+  // Nodes shown on purpose while extracted details are hidden: search hits ('search', replaced on
+  // every search) and nodes the user opened or a path ran through ('pick', kept until reload).
+  const [revealed, setRevealed] = useState(() => ({ search: new Set(), pick: new Set() }));
   const [memoryTypeState, setMemoryTypeStateRaw] = useState(initial.memory);
   const [entityTypeState, setEntityTypeStateRaw] = useState(initial.entity);
   const [relationTypeState, setRelationTypeStateRaw] = useState(initial.relation);
@@ -128,6 +161,8 @@ export function useGraphFilters(nodes, edges, persistKey) {
     setRelationTypeStateRaw(next.relation);
   }
   const stateRef = useRef({});
+  const showExtractedRef = useRef(showExtracted);
+  showExtractedRef.current = showExtracted;
   const availableRef = useRef({ memory: [], entity: [], relation: [] });
   const keyRef = useRef(persistKey);
   keyRef.current = persistKey;
@@ -231,8 +266,8 @@ export function useGraphFilters(nodes, edges, persistKey) {
   );
 
   const activeEntitySet = useMemo(
-    () => resolveActiveTypes(entityTypeState, availableTypes.entityTypes),
-    [entityTypeState, availableTypes.entityTypes],
+    () => (showExtracted ? resolveActiveTypes(entityTypeState, availableTypes.entityTypes) : new Set()),
+    [showExtracted, entityTypeState, availableTypes.entityTypes],
   );
 
   const activeEdgeTypes = useMemo(
@@ -240,8 +275,8 @@ export function useGraphFilters(nodes, edges, persistKey) {
     [relationTypeState, availableTypes.relationTypes],
   );
 
-  // Compute visible node IDs (includes both API and streamed nodes)
-  const visibleNodeIds = useMemo(() => {
+  // Node IDs the type filters and the kept reveals (picks) show, API and streamed nodes alike.
+  const shownWithoutSearch = useMemo(() => {
     const ids = new Set();
 
     for (const node of (nodes || [])) {
@@ -260,11 +295,66 @@ export function useGraphFilters(nodes, edges, persistKey) {
       }
     }
 
+    for (const id of revealed.pick) ids.add(id);
+
     return ids;
-  }, [nodes, activeMemorySet, activeEntitySet, streamedNodeMap]);
+  }, [nodes, activeMemorySet, activeEntitySet, streamedNodeMap, revealed.pick]);
+
+  // What the filters and picks show, plus the CURRENT search's reveals. A search reveal is decided
+  // against shownWithoutSearch, never against this set, so a hit stays shown while it matches.
+  const visibleNodeIds = useMemo(() => {
+    if (revealed.search.size === 0) return shownWithoutSearch;
+    const ids = new Set(shownWithoutSearch);
+    for (const id of revealed.search) ids.add(id);
+    return ids;
+  }, [shownWithoutSearch, revealed.search]);
+
+  // Loaded entity nodes the filters keep off the canvas (for the "N hidden" count and the bridges).
+  const extractedHiddenCount = useMemo(() => {
+    let n = 0;
+    const seen = new Set();
+    for (const node of (nodes || [])) {
+      seen.add(node.id);
+      if (node.category === 'entity' && !visibleNodeIds.has(node.id)) n += 1;
+    }
+    for (const [id, { category }] of streamedNodeMap) {
+      if (!seen.has(id) && category === 'entity' && !visibleNodeIds.has(id)) n += 1;
+    }
+    return n;
+  }, [nodes, streamedNodeMap, visibleNodeIds]);
+
+  const setShowExtracted = useCallback((on) => {
+    setShowExtractedRaw(!!on);
+    saveShowExtracted(!!on);
+    if (!on) setRevealed({ search: new Set(), pick: new Set() });
+  }, []);
+
+  // channel 'search' replaces the last search's reveals with the current matches; 'pick' adds and
+  // stays. Callers pass every match the filters alone would hide (hiddenWithoutSearch), including
+  // one an earlier search already revealed.
+  const revealNodes = useCallback((channel, ids) => {
+    setRevealed((prev) => {
+      const list = (ids || []).filter(Boolean);
+      if (channel === 'search') {
+        if (list.length === prev.search.size && list.every((id) => prev.search.has(id))) return prev;
+        return { ...prev, search: new Set(list) };
+      }
+      if (list.every((id) => prev.pick.has(id))) return prev;
+      return { ...prev, pick: new Set([...prev.pick, ...list]) };
+    });
+  }, []);
 
   const toggleMemoryType = useCallback((type) => setMemoryTypeState((prev) => toggleTypeState(prev, type)), []);
-  const toggleEntityType = useCallback((type) => setEntityTypeState((prev) => toggleTypeState(prev, type)), []);
+  // With extracted details off every entity box reads unchecked; ticking one switches details on
+  // with only that type, so the click does what it shows.
+  const toggleEntityType = useCallback((type) => {
+    if (!showExtractedRef.current) {
+      setShowExtracted(true);
+      setEntityTypeState(() => ({ only: new Set([type]) }));
+      return;
+    }
+    setEntityTypeState((prev) => toggleTypeState(prev, type));
+  }, [setShowExtracted]);
   const toggleRelationType = useCallback((type) => setRelationTypeState((prev) => toggleTypeState(prev, type)), []);
 
   // Expand Neighbors: what a fetch brought in must be visible. Register it (so it counts as a
@@ -273,26 +363,37 @@ export function useGraphFilters(nodes, edges, persistKey) {
     const typesOf = (pick) => [...new Set(els.filter(pick).map((el) => el.type))];
     registerStreamedElements(els);
     setMemoryTypeState((prev) => enableTypesState(prev, typesOf((el) => !('source' in el) && el.category === 'memory')));
-    setEntityTypeState((prev) => enableTypesState(prev, typesOf((el) => !('source' in el) && el.category === 'entity')));
+    const entityEls = els.filter((el) => !('source' in el) && el.category === 'entity');
+    // Extracted details off: show just what the fetch brought, without switching every entity on.
+    if (showExtractedRef.current) setEntityTypeState((prev) => enableTypesState(prev, [...new Set(entityEls.map((el) => el.type))]));
+    else revealNodes('pick', entityEls.map((el) => el.id));
     setRelationTypeState((prev) => enableTypesState(prev, typesOf((el) => 'source' in el)));
-  }, [registerStreamedElements]);
+  }, [registerStreamedElements, revealNodes]);
 
   const selectAllMemoryTypes = useCallback(() => setMemoryTypeState(() => null), []);
   const deselectAllMemoryTypes = useCallback(() => setMemoryTypeState(() => ({ only: new Set() })), []);
-  const selectAllEntityTypes = useCallback(() => setEntityTypeState(() => null), []);
-  const deselectAllEntityTypes = useCallback(() => setEntityTypeState(() => ({ only: new Set() })), []);
+  // Entity "All" is the same as switching extracted details on with every type; "None" switches them off.
+  const selectAllEntityTypes = useCallback(() => { setEntityTypeState(() => null); setShowExtracted(true); }, [setShowExtracted]);
+  const deselectAllEntityTypes = useCallback(() => setShowExtracted(false), [setShowExtracted]);
   const selectAllRelationTypes = useCallback(() => setRelationTypeState(() => null), []);
   const deselectAllRelationTypes = useCallback(() => setRelationTypeState(() => ({ only: new Set() })), []);
   // Legacy setter: a Set of active relation types (exactly those), or null for all.
   const setActiveRelationTypes = useCallback((active) => setRelationTypeState(() => fromActiveSet(active)), []);
 
   const restoreTypes = useCallback((types) => {
+    // A shared link that shows entity types shows them here too, for this visit only (not saved).
+    if (types != null && [...types].some((t) => availableRef.current.entity.includes(t))) setShowExtractedRaw(true);
     setMemoryTypeState(() => fromActiveSet(types));
     setEntityTypeState(() => fromActiveSet(types));
     setRelationTypeState(() => null);
   }, []);
 
   return {
+    showExtracted,
+    setShowExtracted,
+    extractedHiddenCount,
+    revealNodes,
+    shownWithoutSearch,
     restoreTypes,
     activeMemoryTypes: activeMemorySet,
     activeEntityTypes: activeEntitySet,

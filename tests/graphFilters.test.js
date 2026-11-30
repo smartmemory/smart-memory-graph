@@ -28,6 +28,8 @@ function render(nodes, edges) {
 
 beforeEach(() => {
   uninstall = installDom();
+  // These cover the per-type picks while extracted details are on (UX-GRAPH-HIDE-EXTRACTED-BY-DEFAULT-1).
+  localStorage.setItem("graph:showExtracted", "1");
   root = createRoot(document.getElementById('root'));
 });
 afterEach(() => {

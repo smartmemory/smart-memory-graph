@@ -188,7 +188,15 @@ export function useGraphInteraction({
           return;
         }
         setPathResult(result);
-        cytoscape.highlightElements(result.path.map((n) => n.item_id || n.id));
+        const ids = result.path.map((n) => n.item_id || n.id);
+        // Light the stored links between consecutive path steps, never a view-only bridge (M3).
+        const cy = cytoscape.cy?.current;
+        const edgeIds = [];
+        for (let i = 1; cy && i < ids.length; i += 1) {
+          cy.getElementById(ids[i - 1]).edgesWith(cy.getElementById(ids[i])).not('.bridge')
+            .forEach((e) => { edgeIds.push(e.id()); });
+        }
+        cytoscape.highlightElements(ids, edgeIds);
       }).catch(() => setPathResult({ error: 'Could not find a path.' }));
     }
   }, [pathMode, pathNodes, cytoscape, adapter, selectNode]);

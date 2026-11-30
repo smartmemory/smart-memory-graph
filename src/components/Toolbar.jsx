@@ -18,6 +18,9 @@ export default function Toolbar({
   selectionMode,
   onSelectionModeChange,
   stats,
+  viewCounts = null,
+  showExtracted = true,
+  onShowExtractedChange,
   cy,
   onCopyLink,
   onToggleTimeTravelSlider,
@@ -253,10 +256,48 @@ export default function Toolbar({
       <div className="flex-1" />
 
       {/* Stats */}
-      <div className="flex items-center gap-3 text-xs text-muted-foreground dark:text-slate-500">
-        <span>{stats.nodes} nodes</span>
-        <span>{stats.edges} edges</span>
+      <div className="flex items-center gap-3 text-xs text-muted-foreground dark:text-slate-500" data-testid="graph-view-counts">
+        {viewCounts && viewCounts.hidden > 0 ? (
+          <span
+            title={`Shown on the canvas, and loaded but hidden by the filters. ${viewCounts.bridges || 0} of the links are dashed: two items that mention the same hidden thing.`}
+            data-bridge-links={viewCounts.bridges || 0}
+          >
+            {viewCounts.shown} shown, {viewCounts.hidden} hidden
+          </span>
+        ) : (
+          <span>{stats.nodes} nodes</span>
+        )}
+        <span>{viewCounts && viewCounts.hidden > 0 ? viewCounts.links : stats.edges} {viewCounts && viewCounts.hidden > 0 ? 'links' : 'edges'}</span>
+        {viewCounts && viewCounts.hidden > 0 && viewCounts.bridgeCut && (
+          <span
+            data-testid="graph-bridge-cut"
+            data-bridge-cut={viewCounts.bridgeCut}
+            title={viewCounts.bridgeCut === 'total'
+              ? `At most ${viewCounts.bridgeMax} dashed links are drawn; the ones sharing the most specific things come first.`
+              : 'This graph is dense: dashed links were worked out for the most specific shared things only.'}
+          >
+            (dashed links capped)
+          </span>
+        )}
       </div>
+
+      {/* UX-GRAPH-HIDE-EXTRACTED-BY-DEFAULT-1: extracted details (people, products, concepts the
+          extractor found) are hidden by default; this switch brings them back, remembered per browser. */}
+      {onShowExtractedChange && (
+        <label
+          className="flex items-center gap-1.5 cursor-pointer select-none"
+          title="Show the people, products, concepts and other things found inside your notes"
+        >
+          <input
+            type="checkbox"
+            checked={!!showExtracted}
+            onChange={(e) => onShowExtractedChange(e.target.checked)}
+            className="accent-blue-500 w-3 h-3"
+            data-testid="show-extracted-toggle"
+          />
+          <span className="text-xs text-muted-foreground dark:text-slate-400">Show extracted details</span>
+        </label>
+      )}
 
       {/* Legend toggle */}
       {onToggleOriginLegend && (
