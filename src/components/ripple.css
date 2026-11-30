@@ -8,3 +8,4 @@
   @keyframes sm-ripple-spin { to { transform: rotate(1turn); } }
 }
 .sm-ripple-ring { position: absolute; z-index: 4; pointer-events: none; box-sizing: border-box; transform: translate(-50%, -50%); border: 2px solid hsl(var(--ring, 215 80% 50%)); border-radius: 50%; box-shadow: 0 0 10px hsl(var(--ring, 215 80% 50%) / .45); }
+.sm-decision-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
