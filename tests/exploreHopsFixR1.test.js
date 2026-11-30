@@ -97,6 +97,8 @@ const savedFilters = () => JSON.parse(localStorage.getItem('graph:filters:defaul
 
 beforeEach(async () => {
   cleanupDom = installDom();
+  // The entity type boxes here are picked with extracted details on (UX-GRAPH-HIDE-EXTRACTED-BY-DEFAULT-1).
+  localStorage.setItem("graph:showExtracted", "1");
   window.location.hash = '';
   installCanvasStub();
   window.HTMLElement.prototype.attachEvent = () => {};

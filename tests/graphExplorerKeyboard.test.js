@@ -92,6 +92,8 @@ const deleteCalls = () => adapter.deleteNode.mock.calls.length + adapter.deleteE
 
 beforeEach(async () => {
   cleanupDom = installDom();
+  // Select-all and delete counts here include the entity; show extracted details (UX-GRAPH-HIDE-EXTRACTED-BY-DEFAULT-1).
+  localStorage.setItem("graph:showExtracted", "1");
   installCanvasStub();
   // React's legacy input-event polyfill probes these on focus in jsdom; they are never used for real.
   window.HTMLElement.prototype.attachEvent = () => {};
