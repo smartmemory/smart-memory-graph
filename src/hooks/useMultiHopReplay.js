@@ -22,32 +22,63 @@ const REPLAY_OWNED_STYLES = 'opacity border-width border-color line-color width'
  */
 export const FETCH_FRONTIER_LIMIT = 10;
 
-/** Reset the canvas and dim everything, ready for a reveal. `stop(true)` first: see `playPlan`. */
-function dimAll(cy) {
-  cy.elements().stop(true);
-  cy.elements().removeStyle(REPLAY_OWNED_STYLES);
-  cy.elements().animate({ style: { opacity: 0.08 } }, { duration: FADE_DURATION_MS });
+/**
+ * Reset the canvas and dim everything, ready for a reveal. `stop(true)` first: see `playPlan`.
+ * `opacity` is NOT removed: dropping it would draw every element at the stylesheet's full opacity
+ * until the fade passes 0.5 (the flash), so the fade starts from what is drawn now. Elements in
+ * `keep` (a Set of node ids about to be revealed) are not faded: `revealFrame` lights them, and an
+ * edge between two of them, at once.
+ */
+function dimAll(cy, keep = null) {
+  const els = cy.elements();
+  els.stop(true);
+  els.removeStyle(REPLAY_OWNED_STYLES.replace('opacity ', ''));
+  const toFade = keep
+    ? els.filter((el) => (el.isNode()
+      ? !keep.has(el.id())
+      : !(keep.has(el.source().id()) && keep.has(el.target().id()))))
+    : els;
+  // Queued (as before) when nothing is kept: the timed replay's reveals queue behind this fade.
+  toFade.animate({ style: { opacity: 0.08 } }, { duration: FADE_DURATION_MS, queue: keep === null });
+}
+
+/**
+ * Take one hop back without a redraw: fade the nodes of `frame` and the edges touching them to
+ * the dimmed value, forget them as revealed, and leave every other element alone. Nothing is drawn
+ * brighter than it was.
+ */
+function hideFrame(cy, frame, revealed) {
+  for (const nid of frame.nodeIds) {
+    revealed.delete(nid);
+    const node = cy.getElementById(nid);
+    if (!node.length) continue;
+    node.stop(true).removeStyle('border-width border-color')
+      .animate({ style: { opacity: 0.08 } }, { duration: FADE_DURATION_MS, queue: false });
+    node.connectedEdges().stop(true).removeStyle('line-color width')
+      .animate({ style: { opacity: 0.08 } }, { duration: FADE_DURATION_MS, queue: false });
+  }
 }
 
 /**
  * Reveal one frame. THE reveal code: Explore Hops, Expand Neighbors and the search replay all
  * draw a hop through this. An edge lights only once both endpoints are in `revealed`, and the
- * whole frame is marked revealed first so edges WITHIN a hop are drawn too.
+ * whole frame is marked revealed first so edges WITHIN a hop are drawn too. `queue` false (the
+ * stepped view) starts the fade now; true (the timed search replay) waits behind `dimAll`'s fade.
  */
-function revealFrame(cy, frame, revealed) {
+function revealFrame(cy, frame, revealed, queue = false) {
   for (const nid of frame.nodeIds) revealed.add(nid);
   for (const nid of frame.nodeIds) {
     const node = cy.getElementById(nid);
     if (!node.length) continue;
     node.animate(
       { style: { opacity: 1, 'border-width': frame.borderWidth, 'border-color': frame.color } },
-      { duration: FADE_DURATION_MS },
+      { duration: FADE_DURATION_MS, queue },
     );
     node.connectedEdges().forEach((edge) => {
       if (!revealed.has(edge.source().id()) || !revealed.has(edge.target().id())) return;
       edge.animate(
         { style: { opacity: 0.7, 'line-color': frame.color, width: 2 } },
-        { duration: FADE_DURATION_MS },
+        { duration: FADE_DURATION_MS, queue },
       );
     });
   }
@@ -160,7 +191,7 @@ export function useMultiHopReplay({ cytoscape, fetchNeighbors = null, addNeighbo
       if (cancelRef.current) return;
       setActiveHop(frame.hop);
 
-      revealFrame(cy, frame, revealed);
+      revealFrame(cy, frame, revealed, true);
     };
 
     plan.frames.forEach((frame, idx) => {
@@ -201,7 +232,7 @@ export function useMultiHopReplay({ cytoscape, fetchNeighbors = null, addNeighbo
     stepFramesRef.current = frames;
     if (redraw) {
       revealedRef.current = new Set();
-      dimAll(cy);
+      dimAll(cy, new Set(frames.slice(0, active + 1).flatMap((f) => f.nodeIds)));
       for (let i = 0; i <= active; i++) revealFrame(cy, frames[i], revealedRef.current);
     }
     const prev = stepRef.current;
@@ -327,12 +358,15 @@ export function useMultiHopReplay({ cytoscape, fetchNeighbors = null, addNeighbo
     }
   }, [cytoscape, applyStep, revealFetched]);
 
-  /** Hide the last step: rebuild the view one step shorter. */
+  /** Hide the last step: fade just its nodes and edges, no redraw of the rest. */
   const prevHop = useCallback(() => {
     const s = stepRef.current;
     if (!s || s.active <= 0) return;
-    applyStep(stepFramesRef.current, s.active - 1, s.capped, true);
-  }, [applyStep]);
+    const cy = cytoscape?.cy?.current;
+    if (!cy) return;
+    hideFrame(cy, stepFramesRef.current[s.active], revealedRef.current);
+    applyStep(stepFramesRef.current, s.active - 1, s.capped, false);
+  }, [cytoscape, applyStep]);
 
   /** A new view or none: forget the exploration; a pending fetch for it draws nothing. */
   const endExploration = useCallback(() => {
