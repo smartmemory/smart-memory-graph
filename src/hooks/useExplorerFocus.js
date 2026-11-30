@@ -14,7 +14,7 @@ export function useExplorerFocus({ adapter, daemon, snapshot, asOfTime, loading,
   const revealRef = useRef(null);
   revealRef.current = (eles) => {
     if (filters.showExtracted !== false || !filters.revealNodes) return;
-    const shown = filters.visibleNodeIds;
+    const shown = filters.shownWithoutSearch || filters.visibleNodeIds;
     const hidden = eles.nodes().filter((n) => n.data('category') === 'entity' && !(shown && shown.has(n.id())));
     if (!hidden.length) return;
     filters.revealNodes('pick', hidden.map((n) => n.id()));
@@ -80,7 +80,8 @@ export function useExplorerFocus({ adapter, daemon, snapshot, asOfTime, loading,
     const focusSelection = () => {
       if (relation) {
         const byId = cy.$id(relation);
-        const edge = byId.isEdge() ? byId : cy.edges().filter((candidate) =>
+        // A bridge link is display only, never a shared relation (fix r1, M3).
+        const edge = byId.isEdge() && !byId.hasClass('bridge') ? byId : cy.edges().not('.bridge').filter((candidate) =>
           `${candidate.source().id()}->${candidate.target().id()}:${candidate.data('type')}` === relation
         ).first();
         cy.elements(':selected').unselect();

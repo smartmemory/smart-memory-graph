@@ -687,7 +687,8 @@ export function useCytoscape(containerRef, options = {}) {
       const node = cy.getElementById(nodeId);
       if (node.length) {
         node.select();
-        node.neighborhood().nodes().addClass('neighbor');
+        // Neighbours by real edges only: a bridge link is a display summary (fix r1, M3).
+        node.connectedEdges().not('.bridge').connectedNodes().not(node).addClass('neighbor');
       }
     });
   }, []);

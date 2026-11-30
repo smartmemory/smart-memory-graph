@@ -74,7 +74,7 @@ function revealFrame(cy, frame, revealed, queue = false) {
       { style: { opacity: 1, 'border-width': frame.borderWidth, 'border-color': frame.color } },
       { duration: FADE_DURATION_MS, queue },
     );
-    node.connectedEdges().forEach((edge) => {
+    node.connectedEdges().not('.bridge').forEach((edge) => {
       if (!revealed.has(edge.source().id()) || !revealed.has(edge.target().id())) return;
       edge.animate(
         { style: { opacity: 0.7, 'line-color': frame.color, width: 2 } },
@@ -94,7 +94,8 @@ function planFromCanvas(cy, explore, canShow = null) {
   // detail hidden only by the default) is walked through like a shown one; unhideFrames shows it.
   const usable = (node) => !node.hasClass('dimmed') || (canShow ? canShow(node) : false);
   const edges = [];
-  cy.edges().forEach((e) => {
+  // Bridge links are display only (bridgeLinks.js): never a hop. Real edges only (fix r1, M3).
+  cy.edges().not('.bridge').forEach((e) => {
     if (!usable(e.source()) || !usable(e.target())) return;
     if (e.hasClass('dimmed') && !e.source().hasClass('dimmed') && !e.target().hasClass('dimmed')) return;
     edges.push({ id: e.id(), source: e.source().id(), target: e.target().id() });

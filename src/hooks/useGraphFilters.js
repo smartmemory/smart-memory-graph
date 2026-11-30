@@ -275,8 +275,8 @@ export function useGraphFilters(nodes, edges, persistKey, options = {}) {
     [relationTypeState, availableTypes.relationTypes],
   );
 
-  // Compute visible node IDs (includes both API and streamed nodes)
-  const visibleNodeIds = useMemo(() => {
+  // Node IDs the type filters and the kept reveals (picks) show, API and streamed nodes alike.
+  const shownWithoutSearch = useMemo(() => {
     const ids = new Set();
 
     for (const node of (nodes || [])) {
@@ -295,10 +295,19 @@ export function useGraphFilters(nodes, edges, persistKey, options = {}) {
       }
     }
 
-    for (const set of Object.values(revealed)) for (const id of set) ids.add(id);
+    for (const id of revealed.pick) ids.add(id);
 
     return ids;
-  }, [nodes, activeMemorySet, activeEntitySet, streamedNodeMap, revealed]);
+  }, [nodes, activeMemorySet, activeEntitySet, streamedNodeMap, revealed.pick]);
+
+  // What the filters and picks show, plus the CURRENT search's reveals. A search reveal is decided
+  // against shownWithoutSearch, never against this set, so a hit stays shown while it matches.
+  const visibleNodeIds = useMemo(() => {
+    if (revealed.search.size === 0) return shownWithoutSearch;
+    const ids = new Set(shownWithoutSearch);
+    for (const id of revealed.search) ids.add(id);
+    return ids;
+  }, [shownWithoutSearch, revealed.search]);
 
   // Loaded entity nodes the filters keep off the canvas (for the "N hidden" count and the bridges).
   const extractedHiddenCount = useMemo(() => {
@@ -320,12 +329,14 @@ export function useGraphFilters(nodes, edges, persistKey, options = {}) {
     if (!on) setRevealed({ search: new Set(), pick: new Set() });
   }, []);
 
-  // channel 'search' replaces the last search's reveals; 'pick' adds and stays.
+  // channel 'search' replaces the last search's reveals with the current matches; 'pick' adds and
+  // stays. Callers pass every match the filters alone would hide (hiddenWithoutSearch), including
+  // one an earlier search already revealed.
   const revealNodes = useCallback((channel, ids) => {
     setRevealed((prev) => {
       const list = (ids || []).filter(Boolean);
       if (channel === 'search') {
-        if (list.length === 0 && prev.search.size === 0) return prev;
+        if (list.length === prev.search.size && list.every((id) => prev.search.has(id))) return prev;
         return { ...prev, search: new Set(list) };
       }
       if (list.every((id) => prev.pick.has(id))) return prev;
@@ -382,6 +393,7 @@ export function useGraphFilters(nodes, edges, persistKey, options = {}) {
     setShowExtracted,
     extractedHiddenCount,
     revealNodes,
+    shownWithoutSearch,
     restoreTypes,
     activeMemoryTypes: activeMemorySet,
     activeEntityTypes: activeEntitySet,

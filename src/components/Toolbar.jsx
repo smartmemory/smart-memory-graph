@@ -268,6 +268,17 @@ export default function Toolbar({
           <span>{stats.nodes} nodes</span>
         )}
         <span>{viewCounts && viewCounts.hidden > 0 ? viewCounts.links : stats.edges} {viewCounts && viewCounts.hidden > 0 ? 'links' : 'edges'}</span>
+        {viewCounts && viewCounts.hidden > 0 && viewCounts.bridgeCut && (
+          <span
+            data-testid="graph-bridge-cut"
+            data-bridge-cut={viewCounts.bridgeCut}
+            title={viewCounts.bridgeCut === 'total'
+              ? `At most ${viewCounts.bridgeMax} dashed links are drawn; the ones sharing the most specific things come first.`
+              : 'This graph is dense: dashed links were worked out for the most specific shared things only.'}
+          >
+            (dashed links capped)
+          </span>
+        )}
       </div>
 
       {/* UX-GRAPH-HIDE-EXTRACTED-BY-DEFAULT-1: extracted details (people, products, concepts the
