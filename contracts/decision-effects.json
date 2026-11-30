@@ -46,7 +46,8 @@
         },
         "ruleKind": { "enum": ["must", "must-not"] },
         "check": { "const": "unchecked" },
-        "importance": { "type": "number" }
+        "importance": { "type": "number" },
+        "area": { "type": "string", "description": "UX-EFFECTS-ALL-DECISIONS-VIEW-1: the decision's domain, used to group the all-decisions map into labelled areas. Absent when the decision has none." }
       },
       "required": ["id", "label", "type", "hop", "validFrom"],
       "additionalProperties": false
