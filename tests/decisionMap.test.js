@@ -83,3 +83,56 @@ it('reads the map through either adapter, falling back to the base API for an ol
   await createFetchAdapter({ apiUrl: 'http://x', getToken: () => 't', getTeamId: () => 'ws', fetchFn }).getDecisionMap();
   expect(String(fetchFn.mock.calls[0][0])).toBe('http://x/memory/decisions/effects/map');
 });
+
+// Polish round 3: the map fills the width, cards cut at a word, the legend has a key for each link it can draw.
+import { clipLabel, nodeSize } from '../src/components/effects/EffectsCanvas.jsx';
+import { packedLayout } from '../src/components/effects/mapLayout.js';
+import { mapLegendKeys } from '../src/components/effects/EffectsLegend.jsx';
+
+it('packs the areas side by side in rows, not one column, with every node and link placed', () => {
+  const { nodes, links } = mapWindow(map, null, today, true);
+  const graph = packedLayout(nodes, links, nodeSize, 1.8);
+  const { width, height } = graph.graph();
+  expect(width).toBeGreaterThan(height);
+  const boxes = graph.areas();
+  expect(boxes.map(b => b.label).sort()).toEqual(['enrolment', 'protocol', 'quality', 'safety', 'site-management']);
+  expect(new Set(boxes.map(b => Math.round(b.y))).size).toBeLessThan(boxes.length);
+  for (const n of nodes) {
+    const p = graph.node(n.id);
+    const box = boxes.find(b => b.label === n.area);
+    expect(Math.abs(p.x - box.x) + p.width / 2).toBeLessThanOrEqual(box.width / 2);
+    expect(Math.abs(p.y - box.y) + p.height / 2).toBeLessThanOrEqual(box.height / 2);
+  }
+  links.forEach((l, i) => expect(graph.edge(l.source, l.target, String(i)).points.length).toBeGreaterThan(1));
+});
+
+it('cuts a long card label at a word boundary with an ellipsis, short ones untouched', () => {
+  const text = 'Deviation logging procedure version 1.1, effective 2026-06-01: all protocol deviations are logged within 2 working days of the site becoming aware';
+  const cut = clipLabel(text);
+  expect(cut.endsWith('…')).toBe(true);
+  expect(text.startsWith(cut.slice(0, -1))).toBe(true);
+  expect(text[cut.length - 1]).toBe(' ');
+  expect(clipLabel('Short rule')).toBe('Short rule');
+});
+
+it('has a legend key for each link kind the map holds and none for notes', () => {
+  const keys = mapLegendKeys(map, null);
+  expect(keys).toEqual(['decision', 'retired', 'replaces', 'depends']);
+  const scoped = { ...map, data: { ...map.data, edges: [...map.data.edges, { id: 'f', source: '4', target: '7', type: 'scoped' }] } };
+  expect(mapLegendKeys(scoped, null)).toContain('scoped');
+  const html = renderToStaticMarkup(createElement(DecisionEffects, { scope: 'all', map, onScope: () => {} }));
+  expect(html).toContain('data-key="replaces"');
+  expect(html).not.toContain('data-key="note"');
+});
+
+it('draws a draft inside the area of the rule it would replace, its links between the same two cards apart', () => {
+  const draft = { focus: 'd', today, phase: 'draft', replaces: ['5'], conflicts: [], review: [{ id: '4', via: '5', hop: 1, state: 'preview' }],
+    data: { nodes: [{ id: 'd', label: 'Draft', type: 'decision', hop: 0, validFrom: today }], edges: [] } };
+  const { nodes, links } = mapWindow(map, draft, today, true);
+  expect(nodes.find(n => n.id === 'd').area).toBe('protocol');
+  const graph = packedLayout(nodes, links, nodeSize, 1.8);
+  const between = links.map((l, i) => [l, graph.edge(l.source, l.target, String(i))]).filter(([l]) => [l.source, l.target].sort().join() === '4,5');
+  expect(between).toHaveLength(2);
+  const [[, one], [, two]] = between;
+  expect(Math.hypot(one.x - two.x, one.y - two.y)).toBeGreaterThan(20);
+});

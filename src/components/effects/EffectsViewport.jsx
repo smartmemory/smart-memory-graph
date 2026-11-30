@@ -2,7 +2,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 
 const centered = { zoom: 1, x: 0, y: 0 };
 
-function useViewport(element) {
+function useViewport(element, onSize) {
   const [size, setSize] = useState({ width: 1, height: 1 });
   const [camera, setCamera] = useState(centered);
   const zoomAt = useCallback((factor, x = 0, y = 0) => {
@@ -16,7 +16,7 @@ function useViewport(element) {
     const svg = element.current;
     function measure() {
       const { width, height } = svg.getBoundingClientRect();
-      if (width && height) setSize({ width, height });
+      if (width && height) { setSize({ width, height }); onSize?.({ width, height }); }
     }
     function wheel(event) {
       event.preventDefault();
@@ -30,6 +30,7 @@ function useViewport(element) {
     observer.observe(svg);
     svg.addEventListener('wheel', wheel, { passive: false });
     return () => { observer.disconnect(); svg.removeEventListener('wheel', wheel); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [element, zoomAt]);
   function pan(x, y) {
     setCamera(current => ({ ...current, x: current.x + x, y: current.y + y }));
@@ -54,11 +55,12 @@ function useDrag(pan) {
   };
 }
 
-export default function EffectsViewport({ loading, width, height, children }) {
+// ``maxFit``: the largest scale Fit (and the first paint) may use, so a small map is not blown up.
+export default function EffectsViewport({ loading, width, height, children, maxFit = 1, onSize }) {
   const element = useRef(null);
-  const { size, camera, pan, zoomAt, fit } = useViewport(element);
+  const { size, camera, pan, zoomAt, fit } = useViewport(element, onSize);
   const drag = useDrag(pan);
-  const scale = Math.min(size.width / width, size.height / height, 1) * camera.zoom;
+  const scale = Math.min(size.width / width, size.height / height, maxFit) * camera.zoom;
   const w = size.width / scale;
   const h = size.height / scale;
   const box = [(width - w) / 2 - camera.x / scale, (height - h) / 2 - camera.y / scale, w, h];

@@ -111,12 +111,22 @@ export function mapEffects(map, draft) {
   return { focus: null, today: map.today, phase: 'standing', review: map.review || [], replaces: [], conflicts: [] };
 }
 
+/** A draft has no area of its own yet: it is drawn in the area of the first decision it would replace, conflict
+ *  with or send to review, so its links stay short. Display only; nothing is stored. */
+function withArea(node, draft, map) {
+  if (!node || node.area) return node;
+  const near = [...(draft.replaces || []), ...(draft.conflicts || []).map(c => c.id), ...(draft.review || []).map(r => r.id)];
+  const areas = new Map(map.data.nodes.map(n => [n.id, n.area]));
+  const area = near.map(id => areas.get(id)).find(Boolean);
+  return area ? { ...node, area } : node;
+}
+
 /** Every decision of the map in force or replaced on ``date`` (none made after it), the links between them, and a
  *  draft with what it would replace, conflict with and send to review highlighted among all the others. */
 export function mapWindow(map, draft, date, showRetired, choices = {}) {
   const nodes = map.data.nodes.filter(n => n.validFrom <= date && (showRetired || !(n.retiredAt && n.retiredAt <= date)));
   const today = date === map.today;
-  const draftNode = today && draft ? draft.data.nodes.find(n => n.id === draft.focus) : null;
+  const draftNode = today && draft ? withArea(draft.data.nodes.find(n => n.id === draft.focus), draft, map) : null;
   const shown = draftNode && !nodes.some(n => n.id === draftNode.id) ? [...nodes, draftNode] : nodes;
   const ids = new Set(shown.map(n => n.id));
   const links = [];

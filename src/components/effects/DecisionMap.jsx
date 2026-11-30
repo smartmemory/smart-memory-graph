@@ -8,12 +8,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import EffectsCanvas, { formatDate } from './EffectsCanvas';
 import { CommitBar, RulesSlider } from './EffectControls';
-import EffectsLegend from './EffectsLegend';
+import EffectsLegend, { mapLegendKeys } from './EffectsLegend';
 import { mapCountLabel, mapEffects, mapWindow, visibleReview } from './focusGraph';
 import { useCommit, usePanel, useThemeStyle } from './useEffectsState';
 import './effects.css';
 
 const REPLAY_STEP_MS = 900;
+// The first paint fits the map to the canvas, at most this scale, so a map of 3 decisions is not blown up.
+const MAX_FIT = 1.2;
 
 // =============================================================================
 // 1. Small parts
@@ -78,7 +80,7 @@ function useMapDate(map) {
 // 3. The map
 // =============================================================================
 
-function MapSidebar({ proposal, draft, commit, review, onScope, summary }) {
+function MapSidebar({ proposal, draft, commit, review, onScope, summary, legend }) {
   return <div className="de-sidebar">
     {typeof proposal === 'function' ? proposal({ today: summary.date === summary.today }) : proposal}
     {draft && summary.date === summary.today && <CommitBar effects={draft} unsettled={commit.unsettled} review={review}
@@ -86,7 +88,7 @@ function MapSidebar({ proposal, draft, commit, review, onScope, summary }) {
       onSave={commit.onSave} drops={commit.drops} dropChoices={commit.dropChoices} onReplaceAnyway={commit.replaceAnyway} />}
     {commit.error && <p role="alert">{commit.error}</p>}
     <ResultCard {...summary} review={review} />
-    <EffectsLegend />
+    <EffectsLegend keys={legend} />
   </div>;
 }
 
@@ -125,14 +127,14 @@ export default function DecisionMap({ map, draft, actions = {}, className = '', 
       <p>All decisions · {mapCountLabel(map.map, map.data.nodes.length)}{draft && today ? ' · with your draft' : ''}</p></div>
       <div className="de-header-tools">{toggle}</div></header>
     <MapSidebar proposal={proposal} draft={draft} commit={commit} review={review} onScope={onScope}
-      summary={{ nodes: decisions, links, date: time.date, today: time.today }} />
+      summary={{ nodes: decisions, links, date: time.date, today: time.today }} legend={mapLegendKeys(map, draft)} />
     <div className="de-frame">
       <div className="de-frame-heading"><span data-map-count={decisions.length} data-map-links={links.length}>
         {plural(decisions.length, 'decision')} · {plural(links.length, 'link')}{map.map?.truncated ? ' · ' + mapCountLabel(map.map) : ''}</span>
         <span>Click a decision to see its effects.</span>
         {!today && <strong>Review and draft marks are shown for today only.</strong>}</div>
       <EffectsCanvas nodes={nodes} links={links} effects={effects} date={time.date} path={[]} choices={commit.choices}
-        extras={[]} groups onSelect={select} onConflict={() => onScope?.('one')} onSuggestion={() => {}}
+        extras={[]} groups maxFit={MAX_FIT} onSelect={select} onConflict={() => onScope?.('one')} onSuggestion={() => {}}
         empty="No decisions were made yet on this date." />
     </div>
     <RulesSlider first={time.first} loadingRange={false} today={time.today} drawnDate={time.date} pending={false}

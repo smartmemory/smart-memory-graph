@@ -1,29 +1,33 @@
-import { useId, useMemo } from 'react';
+import { useId, useMemo, useState } from 'react';
 import EffectsViewport from './EffectsViewport';
 import dagre from 'dagre';
+import { packedLayout } from './mapLayout';
 
-const width = 204;
-const height = 136;
+// A decision card has room for four lines of its text (polish round 3); a source note is a small chip.
+const width = 224;
+const height = 150;
+const LABEL_CHARS = 96;
 
-// A source note is a small chip, a decision is a full card.
 export const nodeSize = node => node.type === 'note' ? { width: 150, height: 44 } : { width, height };
 
-const areaKey = area => 'de-area:' + area;
+/** A card's text cut at a word boundary with an ellipsis, never mid-word. The full text stays in the hover title and
+ *  the detail panel; stored data is untouched. */
+export function clipLabel(text, max = LABEL_CHARS) {
+  const value = String(text || '').trim();
+  if (value.length <= max) return value;
+  const space = value.slice(0, max + 1).lastIndexOf(' ');
+  const cut = space >= max * 0.6 ? space : max;
+  return value.slice(0, cut).replace(/[\s,;:.\-\u2013\u2014(]+$/, '') + '\u2026';
+}
 
-// `groups`: the all-decisions map draws each decision inside a labelled box of its area (its domain).
-function layout(nodes, links, extras, groups) {
-  const compound = groups && nodes.some(n => n.area);
-  const graph = new dagre.graphlib.Graph({ multigraph: true, compound });
-  graph.setGraph({ rankdir: 'LR', ranksep: compound ? 46 : 28, nodesep: 30, marginx: 22, marginy: compound ? 64 : 24 });
+// `groups`: the all-decisions map packs each area (a decision's domain) into a labelled box, the boxes in rows that
+// fill the canvas width (mapLayout.js). Without areas it is the plain left-to-right layout.
+function layout(nodes, links, extras, groups, aspect) {
+  if (groups && nodes.some(n => n.area)) return packedLayout(nodes, links, nodeSize, aspect);
+  const graph = new dagre.graphlib.Graph({ multigraph: true });
+  graph.setGraph({ rankdir: 'LR', ranksep: 28, nodesep: 30, marginx: 22, marginy: 24 });
   graph.setDefaultEdgeLabel(() => ({}));
   nodes.forEach(n => graph.setNode(n.id, nodeSize(n)));
-  if (compound) {
-    for (const n of nodes) {
-      if (!n.area) continue;
-      if (!graph.hasNode(areaKey(n.area))) graph.setNode(areaKey(n.area), { label: n.area, paddingTop: 34 });
-      graph.setParent(n.id, areaKey(n.area));
-    }
-  }
   links.forEach((link, i) => graph.setEdge(link.source, link.target,
     { width: Math.max(32, link.label.length * 7 + 12), height: 22, labelpos: 'c' }, String(i)));
   extras.forEach(({ key, anchor }) => {
@@ -38,17 +42,16 @@ export function areaTitle(area) {
   return area.replace(/[-_]+/g, ' ').replace(/^./, c => c.toUpperCase());
 }
 
-function AreaBoxes({ graph, nodes }) {
-  const areas = [...new Set(nodes.map(n => n.area).filter(Boolean))];
-  return areas.map(area => {
-    const box = graph.node(areaKey(area));
-    if (!box || !Number.isFinite(box.width)) return null;
+// The boxes are drawn under the links and their titles over them, so a link between areas never hides a title.
+function AreaBoxes({ graph, titles = false }) {
+  return (graph.areas?.() || []).map(box => {
     const x = box.x - box.width / 2;
-    const y = box.y - box.height / 2 - 16;
-    return <g key={area} className="de-area" data-area={area}>
-      <rect x={x} y={y} width={box.width} height={box.height + 16} rx="12" />
-      <text x={x + 12} y={y + 20}>{areaTitle(area)}</text>
-    </g>;
+    const y = box.y - box.height / 2;
+    return titles
+      ? <text key={box.label} className="de-area-title" x={x + 14} y={y + 22}>{areaTitle(box.label)}</text>
+      : <g key={box.label} className="de-area" data-area={box.label}>
+        <rect x={x} y={y} width={box.width} height={box.height} rx="12" />
+      </g>;
   });
 }
 
@@ -120,19 +123,22 @@ export function formatDate(date) {
     .format(new Date(date + 'T00:00:00Z'));
 }
 
-export default function EffectsCanvas({ loading, nodes, links, effects, date, path, choices, extras, onSelect, onConflict, onSuggestion, groups = false, empty }) {
+export default function EffectsCanvas({ loading, nodes, links, effects, date, path, choices, extras, onSelect, onConflict, onSuggestion, groups = false, empty, maxFit }) {
   const id = 'de' + useId().replace(/[^a-zA-Z0-9_-]/g, '');
-  const graph = useMemo(() => layout(nodes, links, extras, groups), [nodes, links, extras, groups]);
+  const [aspect, setAspect] = useState(1.8);
+  const graph = useMemo(() => layout(nodes, links, extras, groups, aspect), [nodes, links, extras, groups, aspect]);
   if (!nodes.length) return <p className="de-empty" aria-busy={loading}>{empty || 'No rules in force on this date.'}</p>;
   const { width: w, height: h } = graph.graph();
-  return <EffectsViewport loading={loading} key={w + ':' + h} width={w} height={h}>
+  return <EffectsViewport loading={loading} key={w + ':' + h} width={w} height={h} maxFit={maxFit}
+      onSize={groups ? size => setAspect(Math.round(10 * Math.min(3, Math.max(0.8, size.width / size.height))) / 10) : undefined}>
       <defs>{markers(id)}</defs>
-      {groups && <AreaBoxes graph={graph} nodes={nodes} />}
+      {groups && <AreaBoxes graph={graph} />}
       {links.map((edge, i) => {
         const marker = edge.kind === 'supersedes' ? 'replaces' : ['conflict', 'ripple', 'why', 'replaces'].includes(edge.kind) ? edge.kind : 'link';
         return <Edge key={i} edge={edge} geometry={graph.edge(edge.source, edge.target, String(i))}
           dim={path.length > 0 && edge.kind !== 'why'} marker={id + marker} onConflict={onConflict} onSuggestion={onSuggestion} />;
       })}
+      {groups && <AreaBoxes graph={graph} titles />}
       {extras.map(extra => {
         const { x, y } = graph.node(extra.key);
         const points = graph.edge(extra.anchor, extra.key)?.points;
@@ -150,13 +156,13 @@ export default function EffectsCanvas({ loading, nodes, links, effects, date, pa
         const size = nodeSize(node);
         return <foreignObject key={node.id} x={p.x - size.width / 2} y={p.y - size.height / 2}
           width={size.width} height={size.height} data-node={node.id} data-kind={node.type} data-dimmed={path.length > 0 && step < 0 || undefined}>
-          <button className="de-node" data-kind={node.type} onClick={() => onSelect(node.id)} title={node.label}
+          <button className="de-node" data-kind={node.type} onClick={() => onSelect(node.id)} title={String(node.label || '').trim()}
             data-conflict={state.partner || undefined}
             data-ghost={state.ghost || undefined} data-retired={state.fading || undefined}
             data-review={state.review?.hop} style={{ '--hop': state.review?.hop || 0 }}>
             <span className="de-meta">{step >= 0 && <b className="de-step"> {step + 1} </b>}
               {node.type === 'note' ? 'Source note' : node.type === 'entity' ? 'Subject' : 'Decision'} · {formatDate(node.validFrom)}</span>
-            <strong>{state.ghost ? 'Draft: ' : ''}{node.label}</strong>
+            <strong>{clipLabel((state.ghost ? 'Draft: ' : '') + node.label)}</strong>
             <span className="de-tags">{state.tags.map(tag => <span key={tag}>{tag}</span>)}
               {state.review?.freshness.stale && <span>◷ stale</span>}</span>
           </button>
