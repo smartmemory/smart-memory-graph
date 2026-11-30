@@ -16,7 +16,8 @@
       "request": "decision-effects.json#/$defs/MapRequest",
       "reply": "decision-effects.json#/$defs/DecisionMap",
       "errors": {
-        "422": "limit outside 1 through 500"
+        "422": "limit outside 1 through 500",
+        "503": "decision_map_timeout: the read passed its time limit; nothing returned"
       }
     },
     "effects_preview": {
