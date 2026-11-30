@@ -196,3 +196,6 @@
 .de-result p { font-size: 14px; margin-top: 4px; }
 .de-result b { font-weight: 650; }
 .de-view.de-map .de-time { justify-content: flex-start; }
+.de-marks { position: relative; height: 12px; margin: 2px 8px 0; }
+.de-marks span { position: absolute; top: 2px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: var(--de-teal); border: 1px solid var(--de-bg); }
+.de-marks span[data-after] { background: var(--de-card); border-color: var(--de-muted); }

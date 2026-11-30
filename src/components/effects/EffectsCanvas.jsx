@@ -14,7 +14,7 @@ const areaKey = area => 'de-area:' + area;
 function layout(nodes, links, extras, groups) {
   const compound = groups && nodes.some(n => n.area);
   const graph = new dagre.graphlib.Graph({ multigraph: true, compound });
-  graph.setGraph({ rankdir: 'LR', ranksep: compound ? 46 : 28, nodesep: 30, marginx: 22, marginy: 24 });
+  graph.setGraph({ rankdir: 'LR', ranksep: compound ? 46 : 28, nodesep: 30, marginx: 22, marginy: compound ? 64 : 24 });
   graph.setDefaultEdgeLabel(() => ({}));
   nodes.forEach(n => graph.setNode(n.id, nodeSize(n)));
   if (compound) {

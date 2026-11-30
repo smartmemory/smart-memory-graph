@@ -39,7 +39,7 @@ function ResultCard({ nodes, links, date, today, review }) {
     <h3>{date === today ? 'Today' : 'On ' + formatDate(date) + ' ' + date.slice(0, 4)}</h3>
     <p data-count="decisions"><b>{nodes.length - replaced}</b> in force · <b>{replaced}</b> replaced</p>
     <p data-count="links"><b>{links.length}</b> {links.length === 1 ? 'link' : 'links'}
-      {kinds.size > 0 && ': ' + [...kinds].map(([label, n]) => n + ' ' + label).join(', ')}</p>
+      {kinds.size > 0 && ': ' + [...kinds].map(([label, n]) => n + ' ' + (label === 'conflict' && n > 1 ? 'conflicts' : label)).join(', ')}</p>
     {date === today && review.length > 0 && <p><b>{review.length}</b> need review</p>}
   </section>;
 }
@@ -136,7 +136,7 @@ export default function DecisionMap({ map, draft, actions = {}, className = '', 
         empty="No decisions were made yet on this date." />
     </div>
     <RulesSlider first={time.first} loadingRange={false} today={time.today} drawnDate={time.date} pending={false}
-      date={time.date} showRetired={showRetired} retiredLabel="Show replaced" onDate={time.choose} onRetired={setShowRetired}
+      date={time.date} showRetired={showRetired} marks={map.data.nodes} retiredLabel="Show replaced" onDate={time.choose} onRetired={setShowRetired}
       extra={<button type="button" onClick={time.playing ? time.stop : time.replay}>{time.playing ? 'Stop' : 'Replay'}</button>} />
   </section>;
 }

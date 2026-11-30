@@ -19,7 +19,16 @@ function monthTicks(first, today) {
   return ticks;
 }
 
-export function RulesSlider({ first, loadingRange, today, drawnDate, pending, date, showRetired, onDate, onRetired, extra, retiredLabel = 'Show retired' }) {
+// UX-EFFECTS-ALL-DECISIONS-VIEW-1: one mark per decision on the date bar, at the day it was made.
+function DecisionMarks({ marks, first, today, date }) {
+  const span = Math.max(1, day(today) - day(first));
+  return <div className="de-marks" aria-label="Decisions by date">{marks.filter(m => m.validFrom).map(m =>
+    <span key={m.id} title={formatDate(m.validFrom) + ' ' + m.validFrom.slice(0, 4) + ': ' + m.label}
+      data-after={m.validFrom > date || undefined}
+      style={{ left: Math.min(100, Math.max(0, (day(m.validFrom) - day(first)) / span * 100)) + '%' }} />)}</div>;
+}
+
+export function RulesSlider({ first, loadingRange, today, drawnDate, pending, date, showRetired, onDate, onRetired, extra, retiredLabel = 'Show retired', marks }) {
   const drag = useRef(null);
   function finishDrag() {
     const value = drag.current?.date;
@@ -43,6 +52,7 @@ export function RulesSlider({ first, loadingRange, today, drawnDate, pending, da
           if (drag.current) drag.current.date = value;
           onDate(value, Boolean(drag.current));
         }} />
+      {marks && <DecisionMarks marks={marks} first={first} today={today} date={date} />}
       <div className="de-months" aria-hidden="true">{monthTicks(first, today).map(tick =>
         <span key={tick.position} style={{ left: tick.position + '%' }}>{tick.label}</span>)}</div>
     </div>
