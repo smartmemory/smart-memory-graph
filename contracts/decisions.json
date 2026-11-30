@@ -11,6 +11,14 @@
         "429": "Budget exhausted"
       }
     },
+    "effects_map": {
+      "route": "GET /memory/decisions/effects/map",
+      "request": "decision-effects.json#/$defs/MapRequest",
+      "reply": "decision-effects.json#/$defs/DecisionMap",
+      "errors": {
+        "422": "limit outside 1 through 500"
+      }
+    },
     "effects_preview": {
       "route": "POST /memory/decisions/effects/preview",
       "request": "decision-effects.json#/$defs/PreviewRequest",
