@@ -1,5 +1,6 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
-import { effectiveTheme } from '../../internal/useCytoscape';
+import { useMemo, useState } from 'react';
+import { useCommit, usePanel, useThemeStyle } from './useEffectsState';
+import DecisionMap, { ScopeToggle } from './DecisionMap';
 import EffectsCanvas, { FreshnessChip } from './EffectsCanvas';
 import { checkAllowsSave, CommitBar, ConflictCard, DecisionCard, RulesSlider } from './EffectControls';
 import { focusWindow, graphLinks, visibleReview } from './focusGraph';
@@ -8,63 +9,6 @@ import EffectsLegend from './EffectsLegend';
 import useRulesHistory from './useRulesHistory';
 import './effects.css';
 
-
-function usePanel() {
-  const [panel, setPanel] = useState(null);
-  const opener = useRef(null);
-  function openPanel(kind, id) {
-    opener.current = document.activeElement;
-    setPanel({ kind, id });
-  }
-  function closePanel() {
-    setPanel(null);
-    opener.current?.focus();
-  }
-  return { panel, openPanel, closePanel, opener, setPanel };
-}
-
-function useCommit(effects, actions, draft, policyKnown, panel, closePanel) {
-  const [choices, setChoices] = useState(() => Object.create(null));
-  const [dropChoices, setDropChoices] = useState(() => Object.create(null));
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const pending = useRef(false);
-  const cancel = actions.onCancel && (() => actions.onCancel(effects.focus));
-  async function commit(resolutions) {
-    if (!actions.onCommit || pending.current || !draft || !policyKnown || !checkAllowsSave(effects.conflict_check)) return;
-    const answers = Object.create(null);
-    for (const c of effects.conflicts) {
-      const answer = c.resolution || resolutions[c.id];
-      if (!answer) return;
-      answers[c.id] = answer;
-    }
-    for (const d of effects.drops || []) {
-      // A drop is settled only by Replace anyway; Cancel discards the proposal and sends nothing.
-      if (!dropChoices[d.id]) return;
-      answers[d.id] = { choice: 'replace' };
-    }
-    pending.current = true;
-    setBusy(true);
-    setError('');
-    try {
-      await actions.onCommit(effects.focus, answers);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save this decision.');
-    } finally {
-      pending.current = false;
-      setBusy(false);
-    }
-  }
-  function resolve(answer) {
-    const next = Object.assign(Object.create(null), choices, { [panel.id]: answer });
-    setChoices(next);
-    closePanel();
-  }
-  function replaceAnyway(id) {
-    setDropChoices(Object.assign(Object.create(null), dropChoices, { [id]: true }));
-  }
-  return { choices, dropChoices, busy, error, cancel, resolve, commit, replaceAnyway };
-}
 
 function canvasPills(overflow, byId, effects, today, openPanel) {
   // Auxiliary pills live on the canvas. Layout IDs must never shadow a caller's node ID.
@@ -192,17 +136,8 @@ function Sidebar({ model, effects, actions, proposal }) {
   </div>;
 }
 
-export default function DecisionEffects({ data: initialData, effects: initialEffects, actions = {}, className = '', theme, mode, proposal }) {
-  const applyTheme = useCallback(container => {
-    if (container) container.style.colorScheme = effectiveTheme(theme, mode, container).mode;
-  }, [theme, mode]);
-  const palette = theme?.palette;
-  const style = {
-    '--de-node': palette?.node,
-    '--de-edge': palette?.edge,
-    '--de-label': palette?.label,
-    '--de-selection': palette?.selectionBorder,
-  };
+function OneDecision({ data: initialData, effects: initialEffects, actions = {}, className = '', theme, mode, proposal, toggle }) {
+  const { applyTheme, style } = useThemeStyle(theme, mode);
   const history = useRulesHistory(initialData, initialEffects, actions.onReadHistory, actions.onHistoryWarning);
   const { data, effects, selection } = history;
   const model = useEffectsModel(data, effects, actions, history);
@@ -215,11 +150,23 @@ export default function DecisionEffects({ data: initialData, effects: initialEff
     }
   }}>
     <header className="de-header"><div><h2>Decision effects</h2>{(today || nodes.some(n => n.id === focus.id)) && <p>{focus.label}</p>}</div>
-      {today && <FreshnessChip result={effects.freshness} />}</header>
+      <div className="de-header-tools">{today && <FreshnessChip result={effects.freshness} />}{toggle}</div></header>
     <Sidebar model={model} effects={effects} actions={actions} proposal={proposal} />
     <EffectsFrame loading={Boolean(history.pending)} model={model} effects={effects} data={data} actions={actions} />
     {history.error && <p role="alert">{history.error}</p>}
     <RulesSlider first={history.first} loadingRange={history.loadingRange} today={effects.today} drawnDate={history.view.date} pending={history.pending} date={selection.date} showRetired={selection.retired}
       onDate={(date, dragging) => select(date, selection.retired, dragging)} onRetired={retired => select(selection.date, retired)} />
   </section>;
+}
+
+/** ``scope`` 'all' with a ``map`` draws every decision of the workspace (UX-EFFECTS-ALL-DECISIONS-VIEW-1); 'one' is
+ *  the single-decision view. ``onScope`` adds the All decisions / One decision toggle, the way back to All. */
+export default function DecisionEffects({ scope = 'one', map, onScope, ...props }) {
+  const toggle = onScope ? <ScopeToggle scope={scope} onScope={onScope} /> : null;
+  if (scope === 'all' && map) {
+    const draft = props.effects && props.effects.phase !== 'standing' ? props.effects : null;
+    return <DecisionMap {...props} map={map} draft={draft} onScope={onScope} toggle={toggle} />;
+  }
+  if (!props.effects) return <p role="status">Decision effects unavailable: no decision chosen.</p>;
+  return <OneDecision {...props} toggle={toggle} />;
 }

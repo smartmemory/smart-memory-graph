@@ -66,6 +66,7 @@
  * @property {function(number=, number=): Promise<Object>} listMemories
  *   List memories with pagination.
  *
+ * @property {function({limit?: number}=): Promise<Object>} getDecisionMap - every decision and their links (capped, said in `map`)
  * @property {function(string): Promise<Object>} getDecisionEffects
  * @property {function(string): Promise<Object>} previewDecisionEffects
  * @property {function(string, Object): Promise<Object>} commitDecisionEffects

@@ -46,7 +46,8 @@
         },
         "ruleKind": { "enum": ["must", "must-not"] },
         "check": { "const": "unchecked" },
-        "importance": { "type": "number" }
+        "importance": { "type": "number" },
+        "area": { "type": "string", "description": "UX-EFFECTS-ALL-DECISIONS-VIEW-1: the decision's domain, used to group the all-decisions map into labelled areas. Absent when the decision has none." }
       },
       "required": ["id", "label", "type", "hop", "validFrom"],
       "additionalProperties": false
@@ -58,7 +59,9 @@
         "id": { "$ref": "#/$defs/Id" },
         "source": { "$ref": "#/$defs/Id" },
         "target": { "$ref": "#/$defs/Id" },
-        "type": { "enum": ["depends_on", "comes_from", "supersedes"] },
+        "type": { "enum": ["depends_on", "comes_from", "supersedes",
+            "contradicts",
+            "scoped"] },
         "derived": { "type": "boolean" },
         "freshness": { "$ref": "#/$defs/Freshness" }
       },
@@ -230,6 +233,9 @@
       "additionalProperties": false,
       "description": "Actual number omitted from data for this date, hop and refocus branch."
     },
+    "MapInfo": {"type": "object", "description": "UX-EFFECTS-ALL-DECISIONS-VIEW-1: how much of the workspace the map shows. shown < total means the cap cut it; the view says so (showing N of M).", "properties": {"shown": {"type": "integer", "minimum": 0}, "total": {"type": "integer", "minimum": 0}, "cap": {"type": "integer", "minimum": 1}, "truncated": {"type": "boolean"}, "totalIsLowerBound": {"type": "boolean", "description": "True when the store held more candidates than the map read (limit + 20, fix r1 of UX-EFFECTS-ALL-DECISIONS-VIEW-1), so total is at least this many; never a count of rows the caller cannot read."}}, "required": ["shown", "total", "cap", "truncated"], "additionalProperties": false},
+    "DecisionMap": {"type": "object", "description": "GET /memory/decisions/effects/map: every decision of the workspace (current, replaced, retracted; capped) and the links between them (supersedes, depends_on, contradicts, scoped). Decisions only: no notes, no entities. validFrom and retiredAt place each decision on a timeline. Review marks are for today. Nothing is stored and no model is called.", "properties": {"data": {"$ref": "#/$defs/EffectsGraphData"}, "focus": {"const": "workspace"}, "today": {"$ref": "#/$defs/Date"}, "phase": {"const": "standing"}, "policy": {"enum": ["save", "propose"]}, "review": {"type": "array", "items": {"$ref": "#/$defs/Review"}}, "freshness": {"$ref": "#/$defs/Freshness"}, "map": {"$ref": "#/$defs/MapInfo"}}, "required": ["data", "focus", "today", "phase", "review", "freshness", "map"], "additionalProperties": false},
+    "MapRequest": {"type": "object", "properties": {"limit": {"type": "integer", "minimum": 1, "maximum": 500, "default": 200}}, "additionalProperties": false},
     "DecisionEffectsSnapshot": {
       "type": "object",
       "properties": {

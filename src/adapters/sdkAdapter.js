@@ -80,6 +80,13 @@ export function createSDKAdapter(client) {
       client.decisions?.get
         ? client.decisions.get(id)
         : (client.http || client._http || client).get?.(`/memory/decisions/${encodeURIComponent(id)}`),
+    // UX-EFFECTS-ALL-DECISIONS-VIEW-1: an sdk-js without getDecisionMap reads the route through its base API.
+    getDecisionMap: ({ limit } = {}, opts = {}) => {
+      if (typeof client.decisions?.getDecisionMap === 'function') return client.decisions.getDecisionMap({ limit }, opts);
+      const base = client._api || client.http || client._http;
+      if (typeof base?.get !== 'function') throw new Error('Decision SDK method getDecisionMap unavailable');
+      return base.get(`/memory/decisions/effects/map${limit == null ? '' : `?limit=${encodeURIComponent(limit)}`}`, opts);
+    },
     getDecisionEffects: decisionMethod('getDecisionEffects'),
     previewDecisionEffects: decisionMethod('previewDecisionEffects'),
     commitDecisionEffects: decisionMethod('commitDecisionEffects'),

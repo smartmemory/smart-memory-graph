@@ -75,6 +75,7 @@ export function createFetchAdapter({ apiUrl, getToken, getTeamId, fetchFn = glob
       return request('GET', `/memory/decisions${suffix}`);
     },
     getDecision: (id) => request('GET', `/memory/decisions/${encodeURIComponent(id)}`),
+    getDecisionMap: ({ limit } = {}) => request('GET', `/memory/decisions/effects/map${limit == null ? '' : `?limit=${encodeURIComponent(limit)}`}`),
     getDecisionEffects: id => request('GET', `/memory/decisions/${encodeURIComponent(id)}/effects`),
     previewDecisionEffects: text => request('POST', '/memory/decisions/effects/preview', { text }),
     commitDecisionEffects: (text, resolutions) => request('POST', '/memory/decisions/effects/commit', { text, resolutions }),
