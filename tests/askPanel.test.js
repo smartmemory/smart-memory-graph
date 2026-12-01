@@ -95,7 +95,11 @@ describe('AskResult related lists (DEMO-1204-ASK-RELATED-LISTS-1)', () => {
   const RELATED = {
     answer: ANSWER,
     reasoning: '',
-    evidence: [{ item_id: '203b04f3-1111-2222-3333-444455556666', content: 'Visit schedule, protocol section: weeks 2, 4.' }],
+    evidence: [
+      { item_id: '203b04f3-1111-2222-3333-444455556666', content: 'Visit schedule, protocol section: weeks 2, 4.' },
+      { item_id: 'dec_ca6e932d60f9', content: 'Deviation logging, v1.1: the clock starts at first knowledge.' },
+      { item_id: '9f1c2d3e-aaaa-bbbb-cccc-ddddeeeeffff', content: '' },
+    ],
     relations: [],
     decision: null,
     lanes_failed: [],
@@ -118,10 +122,28 @@ describe('AskResult related lists (DEMO-1204-ASK-RELATED-LISTS-1)', () => {
     expect(area.match(/data-testid="ask-related-note-row"/g)).toHaveLength(1);
     expect(area.indexOf('Related decisions')).toBeLessThan(area.indexOf('Related notes'));
     expect(area.indexOf('Deviation logging, v1.1')).toBeLessThan(area.indexOf('Pause new screening'));
-    // Ids address the rows (data-item-id) but are never visible text.
-    const visible = area.replace(/<[^>]*>/g, ' ');
-    expect(visible).not.toMatch(/dec_|203b04f3/);
+    // Ids address the rows (data-item-id) but are never visible text, in the COMPLETE result (Evidence included).
+    const visible = html.replace(/<[^>]*>/g, ' ');
+    expect(html).toContain('<h4 class="sm-ask-section-title">Evidence</h4>');
+    expect(html.match(/data-testid="ask-evidence-row"/g)).toHaveLength(3);
+    expect(visible).not.toMatch(/dec_|[0-9a-f]{8}-[0-9a-f]{4}-|sm-ask-row-id/);
+    expect(html).not.toContain('sm-ask-row-id');
+    expect(visible).toContain('Visit schedule, protocol section: weeks 2, 4.');
+    expect(visible).toContain('Untitled record');
     expect(area).toContain('data-item-id="dec_ca6e932d60f9"');
+    expect(html).toContain('data-item-id="9f1c2d3e-aaaa-bbbb-cccc-ddddeeeeffff"');
+  });
+
+  it('shows the answer notice (a waiting suggested rule) below the lists, so nothing in the answer is lost', () => {
+    const notice = 'A suggested rule is waiting for confirmation: Weekend visits need sponsor sign-off.';
+    const result = normalizeAskResponse({ ...RELATED, answer: `${ANSWER}\n\n${notice}`, answer_notice: notice });
+    expect(relatedLists(result).notice).toBe(notice);
+    const html = renderToStaticMarkup(createElement(AskResult, { result }));
+    expect(html).toContain(`data-testid="ask-answer-notice">${notice}</p>`);
+    expect(html.indexOf('Related notes')).toBeLessThan(html.indexOf('ask-answer-notice'));
+    expect(html.indexOf('ask-answer-notice')).toBeLessThan(html.indexOf('>Evidence<'));
+    // No notice sent: none shown.
+    expect(renderToStaticMarkup(createElement(AskResult, { result: normalizeAskResponse(RELATED) }))).not.toContain('ask-answer-notice');
   });
 
   it('opens the record when a related row is selected', () => {
@@ -154,6 +176,8 @@ describe('AskResult related lists (DEMO-1204-ASK-RELATED-LISTS-1)', () => {
     const html = renderToStaticMarkup(createElement(AskResult, { result }));
     expect(html).toContain(`data-testid="ask-answer">${ANSWER.replace(/"/g, '&quot;')}</p>`);
     expect(html).not.toContain('ask-related-');
+    // The older-server view is unchanged: evidence rows still show their id, as before.
+    expect(html).toContain('<span class="sm-ask-row-id">203b04f3-1111-2222-3333-444455556666</span>');
   });
 
   it('drops related rows with no id or no text and keeps the plain answer when none are left', () => {
@@ -221,6 +245,7 @@ describe('AskPanel initialAnswer', () => {
         answer_lead: null,
         related_decisions: [],
         related_notes: [],
+        answer_notice: null,
       },
     });
   });

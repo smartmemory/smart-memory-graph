@@ -13,7 +13,7 @@ import {
  * is what lets this be rendered and asserted without a DOM in tests.
  *
  * @param {Object} props
- * @param {{answer: string, reasoning: string, evidence: Array, relations: Array, decision: ?Object, lanes_failed: Array, answer_lead: ?string, related_decisions: Array, related_notes: Array}} props.result
+ * @param {{answer: string, reasoning: string, evidence: Array, relations: Array, decision: ?Object, lanes_failed: Array, answer_lead: ?string, related_decisions: Array, related_notes: Array, answer_notice: ?string}} props.result
  * @param {function(string, Object): void} [props.onSelect] - Called with
  *   `(itemId, {kind:'evidence', item})` for an evidence row and
  *   `(edgeId, {kind:'relation', relation, sourceId, targetId})` for a relation row.
@@ -43,6 +43,9 @@ export default function AskResult({ result, onSelect }) {
           <p className="sm-ask-answer" data-testid="ask-answer">{related.lead}</p>
           <RelatedList title="Related decisions" kind="decision" rows={related.decisions} onSelect={onSelect} />
           <RelatedList title="Related notes" kind="note" rows={related.notes} onSelect={onSelect} />
+          {related.notice ? (
+            <p className="sm-ask-answer sm-ask-answer-notice" data-testid="ask-answer-notice">{related.notice}</p>
+          ) : null}
         </>
       ) : answerRepeatsDecision(answer, decision) ? null : (
         <p className="sm-ask-answer" data-testid="ask-answer">{answer}</p>
@@ -73,8 +76,16 @@ export default function AskResult({ result, onSelect }) {
                     if (payload) onSelect(payload[0], payload[1]);
                   }}
                 >
-                  <span className="sm-ask-row-content">{item.content}</span>
-                  <span className="sm-ask-row-id">{item.item_id}</span>
+                  {related ? (
+                    // DEMO-1204-ASK-RELATED-LISTS-1 r1: the structured answer shows no raw record id; the id stays in
+                    // data-item-id and the selection.
+                    <span className="sm-ask-row-content">{item.content || 'Untitled record'}</span>
+                  ) : (
+                    <>
+                      <span className="sm-ask-row-content">{item.content}</span>
+                      <span className="sm-ask-row-id">{item.item_id}</span>
+                    </>
+                  )}
                 </button>
               </li>
             ))}

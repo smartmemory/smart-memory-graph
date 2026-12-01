@@ -5,6 +5,7 @@
 - feat: when an ask answer carries `answer_lead` with `related_decisions` or `related_notes` (hosted, no decision recorded), `AskResult` shows the lead sentence, then a "Related decisions" block and a "Related notes" block, one item per line, each a row that opens its record like an evidence row. Ids address the rows and are never shown as text. An empty list shows no heading. Without the lists (Lite, older servers, every other answer) the plain `answer` is shown as before.
 - `normalizeAskResponse` keeps `answer_lead`, `related_decisions`, `related_notes` (rows with no id or no text are dropped); new export `relatedLists`.
 - test: `tests/askPanel.test.js`.
+- fix r1: `answer_notice` is kept by `normalizeAskResponse` and shown below the lists, so the structured view says everything `answer` says. With the lists shown, Evidence rows show their text only (empty text reads "Untitled record"); the id stays in `data-item-id`. The plain-answer view of older servers is unchanged.
 
 ## Unreleased
 
