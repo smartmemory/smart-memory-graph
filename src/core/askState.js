@@ -67,7 +67,35 @@ export function normalizeAskResponse(raw) {
     relations: Array.isArray(body.relations) ? body.relations.map(buildRelation).filter(Boolean) : [],
     decision: buildDecision(body.decision),
     lanes_failed: Array.isArray(body.lanes_failed) ? body.lanes_failed.filter((lane) => typeof lane === 'string' && lane !== '') : [],
+    answer_lead: typeof body.answer_lead === 'string' && body.answer_lead !== '' ? body.answer_lead : null,
+    related_decisions: buildRelatedList(body.related_decisions),
+    related_notes: buildRelatedList(body.related_notes),
+    answer_notice: typeof body.answer_notice === 'string' && body.answer_notice !== '' ? body.answer_notice : null,
   };
+}
+
+// DEMO-1204-ASK-RELATED-LISTS-1: a related decision or note (contract `response.related_*.items`) is addressed by its
+// id (list key, selection) and shown by its text, so a row missing either is dropped.
+function buildRelatedList(rows) {
+  if (!Array.isArray(rows)) return [];
+  return rows
+    .filter((row) => isRecord(row) && isKey(row.id) && isKey(row.text))
+    .map((row) => ({ id: row.id, text: row.text }));
+}
+
+/**
+ * The no-decision answer as a lead sentence plus lists (DEMO-1204-ASK-RELATED-LISTS-1), or null when the answer has
+ * no related lists or no lead, in which case the plain `answer` is shown (Lite, older servers, every other answer).
+ * `notice` is the server's `answer_notice` (lines it appended after composing the answer, such as a waiting suggested
+ * rule), shown below the lists so the structured view says everything the answer string says.
+ */
+export function relatedLists(result) {
+  if (!result || !result.answer_lead) return null;
+  const decisions = Array.isArray(result.related_decisions) ? result.related_decisions : [];
+  const notes = Array.isArray(result.related_notes) ? result.related_notes : [];
+  if (decisions.length === 0 && notes.length === 0) return null;
+  const notice = typeof result.answer_notice === 'string' && result.answer_notice !== '' ? result.answer_notice : null;
+  return { lead: result.answer_lead, decisions, notes, notice };
 }
 
 /** The fields of a built evidence row (contract `evidence.items`). */

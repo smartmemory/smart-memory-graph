@@ -101,6 +101,7 @@ export { searchWikipedia } from './core/wikipedia';
 export {
   askReducer,
   normalizeAskResponse,
+  relatedLists,
   normalizeInitialAnswer,
   relationEdgeId,
   evidenceSelection,
