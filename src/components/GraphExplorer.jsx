@@ -385,7 +385,12 @@ function WorkspaceGraph({
       }
       refresh();
     },
-    onReconnect: () => refresh(),
+    // GRAPH-REFRESH-NOT-FULL-1: a stream reconnect (every retry of a dropped progress stream calls this) refetches
+    // only when the last load is older than one refresh tick, and in the background: no loading cover, no fallback.
+    onReconnect: () => {
+      if (internalData.refreshIfStale) internalData.refreshIfStale();
+      else refresh();
+    },
     onReplayNotFound: (idbRecording) => {
       if (idbRecording) {
         // IDB fallback available — replay from the local recording
