@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { getNodeColor, getOriginBorderColor } from '../core/graphColors';
 import { getOriginTier, getTierLabel } from '../core/originTiers';
 import { ENTITY_TYPES } from '../core/constants';
-import { isDecisionNode } from '../core/decisionStyles';
+import { HISTORY_ONLY_EXPAND_NOTE, isDecisionNode, isHistoryOnlyDecision } from '../core/decisionStyles';
 import { useEntityCorrections } from '../hooks/useEntityCorrections';
 import WikipediaOverlay from './WikipediaOverlay';
 import DecisionDetailBlock from './DecisionDetailBlock';
@@ -30,6 +30,8 @@ export default function DetailPanel({ node, rippleCanvas, edges = [], onClose, o
   const [edgesShown, setEdgesShown] = useState(EDGES_PAGE_SIZE);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  // BUG-WEB-CONSOLE-ERRORS-2-4-1: a replaced or retracted decision has no ordinary neighbour read (it 404s).
+  const historyOnly = isHistoryOnlyDecision(node);
 
   // Reset delete-confirm state when node changes
   useEffect(() => {
@@ -298,8 +300,8 @@ export default function DetailPanel({ node, rippleCanvas, edges = [], onClose, o
         {(onExpand || readOnlyReason) && (
           <button
             onClick={() => onExpand(node.id)}
-            disabled={expanding || !!readOnlyReason}
-            title={readOnlyReason || undefined}
+            disabled={expanding || !!readOnlyReason || historyOnly}
+            title={readOnlyReason || (historyOnly ? HISTORY_ONLY_EXPAND_NOTE : undefined)}
             className="w-full flex items-center justify-center gap-2 px-3 py-1.5 text-xs font-medium bg-blue-600/20 text-blue-700 dark:text-blue-400 border border-blue-300 dark:border-blue-600/30 rounded-lg hover:bg-blue-600/30 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           >
             {expanding ? (
@@ -318,6 +320,9 @@ export default function DetailPanel({ node, rippleCanvas, edges = [], onClose, o
           </button>
         )}
 
+        {(onExpand || readOnlyReason) && historyOnly && !readOnlyReason && (
+          <p className="text-xs text-muted-foreground dark:text-slate-400">{HISTORY_ONLY_EXPAND_NOTE}</p>
+        )}
         {expandStatus && <p role={expandStatus.error ? 'alert' : 'status'} className="text-xs">{expandStatus.message}</p>}
 
         {/* Connected Edges */}
