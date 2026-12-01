@@ -442,9 +442,10 @@ function WorkspaceGraph({
   useEffect(() => {
     const cy = cytoscape.cy.current;
     if (!cytoscape.ready || !cy) return undefined;
-    cy.on('add remove', scheduleDrawnCount);
+    // 'class' covers visibility changes with no add/remove or filter pass (isolate, show all).
+    cy.on('add remove class', scheduleDrawnCount);
     scheduleDrawnCount();
-    return () => { cy.removeListener('add remove', scheduleDrawnCount); };
+    return () => { cy.removeListener('add remove class', scheduleDrawnCount); };
   }, [cytoscape.ready, cytoscape.cy, scheduleDrawnCount]);
   const viewCounts = useMemo(() => {
     if (snapshot || !drawn) return null;
@@ -472,6 +473,8 @@ function WorkspaceGraph({
   const hopRevealRef = useRef(null);
   hopRevealRef.current = filters.showExtracted ? null : {
     canShow: (node) => node.data('category') === 'entity',
+    // BUG-GRAPH-HOPS-IGNORE-RELATION-FILTER-1: a link of an unchecked relation type is not walked.
+    edgeAllowed: (edge) => !filters.activeEdgeTypes || filters.activeEdgeTypes.has(edge.data('type')),
     show: (ids) => filters.revealNodes('pick', ids),
   };
   const multiHop = useMultiHopReplay({
