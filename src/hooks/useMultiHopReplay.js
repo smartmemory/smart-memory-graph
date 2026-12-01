@@ -89,14 +89,18 @@ function revealFrame(cy, frame, revealed, queue = false) {
  * included), skipping anything a left-hand filter hides. "No hop limit, just no loops" (OWNER
  * 2026-11-27): the planner runs until nothing new is reachable and never revisits a node.
  */
-function planFromCanvas(cy, explore, canShow = null) {
+function planFromCanvas(cy, explore, reveal = null) {
+  const canShow = reveal?.canShow;
   // UX-GRAPH-HIDE-EXTRACTED-BY-DEFAULT-1: a node the host says may be shown on demand (an extracted
   // detail hidden only by the default) is walked through like a shown one; unhideFrames shows it.
   const usable = (node) => !node.hasClass('dimmed') || (canShow ? canShow(node) : false);
+  // BUG-GRAPH-HOPS-IGNORE-RELATION-FILTER-1: a link the relation-type filter excludes is never walked,
+  // even when its hidden endpoint is showable (the shared dimmed class cannot tell the two reasons apart).
+  const relationOk = (e) => !reveal?.edgeAllowed || reveal.edgeAllowed(e);
   const edges = [];
   // Bridge links are display only (bridgeLinks.js): never a hop. Real edges only (fix r1, M3).
   cy.edges().not('.bridge').forEach((e) => {
-    if (!usable(e.source()) || !usable(e.target())) return;
+    if (!usable(e.source()) || !usable(e.target()) || !relationOk(e)) return;
     if (e.hasClass('dimmed') && !e.source().hasClass('dimmed') && !e.target().hasClass('dimmed')) return;
     edges.push({ id: e.id(), source: e.source().id(), target: e.target().id() });
   });
@@ -125,7 +129,8 @@ function unhideFrames(cy, frames, reveal) {
   if (!ids.length) return;
   for (const nid of ids) {
     cy.getElementById(nid).connectedEdges().forEach((e) => {
-      if (!e.source().hasClass('dimmed') && !e.target().hasClass('dimmed')) e.removeClass('dimmed');
+      if (!e.source().hasClass('dimmed') && !e.target().hasClass('dimmed')
+        && (!reveal.edgeAllowed || reveal.edgeAllowed(e))) e.removeClass('dimmed');
     });
   }
   reveal.show(ids);
@@ -300,7 +305,7 @@ export function useMultiHopReplay({ cytoscape, fetchNeighbors = null, addNeighbo
       pending: new Map(),
     };
     stepRef.current = null;
-    const { frames, capped } = planFromCanvas(cy, exploreRef.current, revealRef?.current?.canShow);
+    const { frames, capped } = planFromCanvas(cy, exploreRef.current, revealRef?.current);
     setHopStats(null);
     setReplayMode('step');
     setReplayState('stepping');
@@ -317,7 +322,7 @@ export function useMultiHopReplay({ cytoscape, fetchNeighbors = null, addNeighbo
     const s = stepRef.current;
     const explore = exploreRef.current;
     if (!cy || !s || !explore || !cy.getElementById(explore.seedId).length) return;
-    const { frames, capped } = planFromCanvas(cy, explore, revealRef?.current?.canShow);
+    const { frames, capped } = planFromCanvas(cy, explore, revealRef?.current);
     if (capped === s.capped && sameFrames(frames, stepFramesRef.current)) return;
     applyStep(frames, Math.min(s.active, frames.length - 1), capped, true);
   }, [cytoscape, applyStep]);
@@ -368,7 +373,7 @@ export function useMultiHopReplay({ cytoscape, fetchNeighbors = null, addNeighbo
     explore.pending.clear();
     const hop = s.active + 1;
     explore.forced[hop] = [...(explore.forced[hop] || []), ...ids];
-    const { frames, capped } = planFromCanvas(cy, explore, revealRef?.current?.canShow);
+    const { frames, capped } = planFromCanvas(cy, explore, revealRef?.current);
     applyStep(frames, Math.min(hop, frames.length - 1), capped, true);
   }, [cytoscape, addNeighbors, applyStep]);
 
