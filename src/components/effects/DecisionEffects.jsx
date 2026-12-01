@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useCommit, usePanel, useThemeStyle } from './useEffectsState';
+import { isDropConflict, unsettledConflicts, useCommit, usePanel, useThemeStyle } from './useEffectsState';
 import DecisionMap, { ScopeToggle } from './DecisionMap';
 import EffectsCanvas, { FreshnessChip } from './EffectsCanvas';
 import { checkAllowsSave, CommitBar, ConflictCard, DecisionCard, RulesSlider } from './EffectControls';
@@ -62,7 +62,7 @@ function DetailDrawer({ data, effects, actions, model }) {
         </li>)}</ul></section>}
       {panel.kind === 'conflict' && conflict && <ConflictCard key={panel.id} focus={focus} partner={selected || { label: conflict.id }}
         conflict={conflict} proposed={effects.phase === 'draft'} choice={conflict.resolution || choices[conflict.id]} busy={busy}
-        onResolve={!conflict.resolution && draft && policyKnown && checkAllowsSave(effects.conflict_check) && actions.onCommit ? resolve : null} onCancel={cancel} />}
+        onResolve={!conflict.resolution && !isDropConflict(effects, conflict.id) && draft && policyKnown && checkAllowsSave(effects.conflict_check) && actions.onCommit ? resolve : null} onCancel={cancel} />}
       {panel.kind === 'overflow' && <section className="de-detail"><h3>Branches at hop {panel.id}</h3>
         <ul>{Array.from(branchesByHop.get(panel.id) || [], ([id, count]) =>
           <li key={id}><button disabled={!actions.onRefocus} onClick={() => actions.onRefocus(id)}>
@@ -89,7 +89,7 @@ function useEffectsModel(data, effects, actions, history) {
   const links = useMemo(() => graphLinks(data, effects, nodes, today, path, choices), [data, effects, nodes, today, path, choices]);
   const focus = byId.get(effects.focus);
   const review = today ? visibleReview(effects) : [];
-  const unsettled = effects.conflicts.filter(c => !choices[c.id] && !c.resolution);
+  const unsettled = unsettledConflicts(effects, choices, state.dropChoices);
   const drops = (effects.drops || []).map(d => ({ ...d, label: byId.get(d.id)?.label || d.id }));
   const hidden = overflow.reduce((sum, s) => sum + s.count, 0);
   function select(value, retired, dragging) {
