@@ -3,6 +3,7 @@ import { LAYOUT_OPTIONS } from '../core/constants';
 import { MEMORY_TYPE_SET } from '../core/graphColors';
 import { graphNodeToCyElement } from '../internal/cytoscapeConvert';
 import { normalizeAPIResponse, classifyNode } from '../core/normalize';
+import { HISTORY_ONLY_EXPAND_NOTE, isHistoryOnlyDecision } from '../core/decisionStyles';
 
 /**
  * Filter family and type of one neighbour row. An id the canvas already holds keeps the type the
@@ -20,6 +21,12 @@ function classifyNeighbor(item, cy) {
   return { type, category: MEMORY_TYPE_SET.has(type) ? 'memory' : 'entity' };
 }
 
+/** The canvas node is a decision only its history reads (no ordinary neighbour read exists for it). */
+function historyOnly(cytoscape, nodeId) {
+  const node = cytoscape.cy?.current?.getElementById(nodeId);
+  return !!node?.length && isHistoryOnlyDecision(node.data());
+}
+
 /**
  * Cytoscape elements for a neighbour response, plus the same items as plain nodes and edges for the
  * left-hand filters (type, category, ids). A link the canvas already draws is left out of the elements.
@@ -32,7 +39,10 @@ function neighborElements(nodeId, neighbors, cy) {
     if (!id) continue;
     const { type, category } = classifyNeighbor(item, cy);
     const label = item.entity_name || item.content?.substring(0, 40) || id.substring(0, 12);
-    cyElements.push({ group: 'nodes', data: { id, label, type, category, content: item.content || '' } });
+    // A decision row carries its status (the replaces chain sends `superseded`): kept so the node is never expanded
+    // through the ordinary read that hides it (BUG-WEB-CONSOLE-ERRORS-2-4-1).
+    const status = type === 'decision' && item.status ? { status: item.status } : {};
+    cyElements.push({ group: 'nodes', data: { id, label, type, category, content: item.content || '', ...status } });
 
     const edgeType = item.link_type || 'RELATES_TO';
     const [source, target] = item.direction === 'incoming' ? [id, nodeId] : [nodeId, id];
@@ -243,6 +253,10 @@ export function useGraphInteraction({
   // replaces what they moved on to.
   const handleExpand = useCallback(async (nodeId) => {
     if (!adapter?.getNeighbors) return;
+    if (historyOnly(cytoscape, nodeId)) {
+      setExpandStatus({ nodeId, message: HISTORY_ONLY_EXPAND_NOTE });
+      return;
+    }
     const context = snapshotRequest.current;
     const view = [viewRef.current, getViewToken?.()];
     setExpanding(true);
@@ -270,11 +284,12 @@ export function useGraphInteraction({
 
   // The hop view's "Next hop" past the loaded graph: the same fetch as Expand, read now, added later.
   const fetchNeighborRows = useCallback(async (nodeId) => {
+    if (historyOnly(cytoscape, nodeId)) return []; // a decision only its history reads has no ordinary neighbours
     const res = await adapter.getNeighbors(nodeId);
     const rows = res?.neighbors || [];
     if (!Array.isArray(rows)) throw new Error('Invalid neighbor response.');
     return rows;
-  }, [adapter]);
+  }, [adapter, cytoscape]);
   const addFetchedRows = useCallback(
     (nodeId, rows) => addNeighborRows(cytoscape, filters, nodeId, rows),
     [cytoscape, filters],

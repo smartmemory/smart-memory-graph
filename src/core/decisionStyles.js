@@ -63,6 +63,22 @@ export function isDecisionNode(node) {
   return false;
 }
 
+/**
+ * BUG-WEB-CONSOLE-ERRORS-2-4-1: decision statuses the ordinary memory read hides (core
+ * `direct_lists._NATIVE_HIDE_STATUSES`; pinned by the service's test_supersede_chain_neighbors.py). Such a decision
+ * is read only through its history (provenance), so `GET /memory/{id}/neighbors` answers 404 for it: the graph never
+ * asks for its neighbours.
+ */
+export const HISTORY_ONLY_DECISION_STATUSES = new Set(['superseded', 'retracted', 'archived', 'retired']);
+
+/** Shown where Expand would be for such a decision. */
+export const HISTORY_ONLY_EXPAND_NOTE = 'This decision is no longer current, so its links are shown only in its history (Provenance).';
+
+/** A decision node whose links only its history can read (see HISTORY_ONLY_DECISION_STATUSES). */
+export function isHistoryOnlyDecision(node) {
+  return isDecisionNode(node) && HISTORY_ONLY_DECISION_STATUSES.has(node?.status);
+}
+
 /** Cytoscape selectors used by the styles module. */
 export const DECISION_NODE_SELECTOR = 'node[type="decision"]';
 export const DECISION_STATUS_CLASS_PREFIX = 'decision-status-';
