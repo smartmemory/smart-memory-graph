@@ -12,6 +12,13 @@ function resolveActiveTypes(state, available) {
   return new Set(available.filter((t) => !state.hidden.has(t)));
 }
 
+// Would `type` be on under `state`, whether or not it is in the available list yet? A type a fetch has
+// just brought in is in no `available` list until the next render, but the user's choice already
+// decides it (all on / only these / all but these).
+export function isTypeActive(state, type) {
+  return resolveActiveTypes(state, [type]).has(type);
+}
+
 // Switch types ON without touching any other choice: `null` (all on) stays, `{ hidden }` drops them,
 // `{ only }` gains them.
 function enableTypesState(state, types) {
@@ -399,6 +406,7 @@ export function useGraphFilters(nodes, edges, persistKey, options = {}) {
     activeEntityTypes: activeEntitySet,
     activeRelationTypes: relationTypeState === null ? null : activeEdgeTypes,
     activeEdgeTypes,
+    isRelationTypeActive: (type) => isTypeActive(relationTypeState, type),
     availableTypes,
     visibleNodeIds,
     toggleMemoryType,
