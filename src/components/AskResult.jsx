@@ -1,6 +1,7 @@
 import {
   answerRepeatsDecision,
   evidenceSelection,
+  relatedLists,
   relationSelection,
   relationEdgeId,
 } from '../core/askState';
@@ -12,7 +13,7 @@ import {
  * is what lets this be rendered and asserted without a DOM in tests.
  *
  * @param {Object} props
- * @param {{answer: string, reasoning: string, evidence: Array, relations: Array, decision: ?Object, lanes_failed: Array}} props.result
+ * @param {{answer: string, reasoning: string, evidence: Array, relations: Array, decision: ?Object, lanes_failed: Array, answer_lead: ?string, related_decisions: Array, related_notes: Array}} props.result
  * @param {function(string, Object): void} [props.onSelect] - Called with
  *   `(itemId, {kind:'evidence', item})` for an evidence row and
  *   `(edgeId, {kind:'relation', relation, sourceId, targetId})` for a relation row.
@@ -25,6 +26,7 @@ export default function AskResult({ result, onSelect }) {
   const decision = result.decision || null;
   const lanesFailed = Array.isArray(result.lanes_failed) ? result.lanes_failed : [];
   const selectable = typeof onSelect === 'function';
+  const related = relatedLists(result);
 
   return (
     <div className="sm-ask-result" data-testid="ask-result">
@@ -36,7 +38,13 @@ export default function AskResult({ result, onSelect }) {
 
       {decision ? <CurrentDecision decision={decision} onSelect={onSelect} /> : null}
 
-      {answerRepeatsDecision(answer, decision) ? null : (
+      {related ? (
+        <>
+          <p className="sm-ask-answer" data-testid="ask-answer">{related.lead}</p>
+          <RelatedList title="Related decisions" kind="decision" rows={related.decisions} onSelect={onSelect} />
+          <RelatedList title="Related notes" kind="note" rows={related.notes} onSelect={onSelect} />
+        </>
+      ) : answerRepeatsDecision(answer, decision) ? null : (
         <p className="sm-ask-answer" data-testid="ask-answer">{answer}</p>
       )}
 
@@ -162,6 +170,39 @@ function CurrentDecision({ decision, onSelect }) {
           <span className="sm-ask-decision-label">In effect since</span> {effectiveDay(decision.effective_at)}
         </p>
       ) : null}
+    </section>
+  );
+}
+
+// DEMO-1204-ASK-RELATED-LISTS-1: the related decisions or notes of a no-decision answer, one per line, each opening its
+// record the way an evidence row does. The record's id addresses the row and is never shown as text. An empty list
+// renders nothing (no empty heading).
+function RelatedList({ title, kind, rows, onSelect }) {
+  if (rows.length === 0) return null;
+  const selectable = typeof onSelect === 'function';
+  return (
+    <section className="sm-ask-section sm-ask-related" data-testid={`ask-related-${kind}s`}>
+      <h4 className="sm-ask-section-title">{title}</h4>
+      <ul className="sm-ask-list">
+        {rows.map((row) => (
+          <li key={row.id}>
+            <button
+              type="button"
+              className="sm-ask-row"
+              data-testid={`ask-related-${kind}-row`}
+              data-item-id={row.id}
+              disabled={!selectable}
+              title={selectable ? `Open this ${kind}` : undefined}
+              onClick={() => {
+                const payload = evidenceSelection({ item_id: row.id, content: row.text });
+                if (payload) onSelect(payload[0], payload[1]);
+              }}
+            >
+              <span className="sm-ask-row-content sm-ask-related-text">{row.text}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

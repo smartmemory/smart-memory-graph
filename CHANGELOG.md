@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - Ask shows related decisions and notes one per line (DEMO-1204-ASK-RELATED-LISTS-1, 2026-12-02)
+
+- feat: when an ask answer carries `answer_lead` with `related_decisions` or `related_notes` (hosted, no decision recorded), `AskResult` shows the lead sentence, then a "Related decisions" block and a "Related notes" block, one item per line, each a row that opens its record like an evidence row. Ids address the rows and are never shown as text. An empty list shows no heading. Without the lists (Lite, older servers, every other answer) the plain `answer` is shown as before.
+- `normalizeAskResponse` keeps `answer_lead`, `related_decisions`, `related_notes` (rows with no id or no text are dropped); new export `relatedLists`.
+- test: `tests/askPanel.test.js`.
+
 ## Unreleased
 
 - GRAPH-REFRESH-NOT-FULL-1 fix round, loading-cover class (2026-12-01, user-visible): once a graph is on screen, no refresh draws the "Loading knowledge graph..." cover over it again, whatever starts it (a progress-stream reconnect after a proxy drop or a 401, an `online` or tab-return resume past the 30 s freshness gate, `onGraphCleared`, an adapter change, time travel back to live, the Refresh button): the new data swaps in place. `useGraphData` alone decides: `loading` means nothing has been shown yet, so only the first load covers. A failed read over a shown graph keeps it (no list fallback, no error state, one WARNING). `onReconnect` always goes through `refreshIfStale`. Test: `tests/graphCoverClass.test.js` (slow adapter, every trigger, plus the real explorer with a dropped stream).

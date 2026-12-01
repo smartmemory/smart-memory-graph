@@ -29,6 +29,7 @@
 .sm-ask-row:hover:not(:disabled) { border-color: hsl(var(--ring, 217.22 91.22% 59.8%)); background: hsl(var(--accent, 220 46.99% 16.27%)); }
 .sm-ask-row:disabled { cursor: default; opacity: 0.75; }
 .sm-ask-row-content { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sm-ask-related-text { white-space: normal; overflow: visible; text-overflow: clip; }
 .sm-ask-row-id { flex: none; color: hsl(var(--muted-foreground, 215.38 16.32% 46.86%)); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.6875rem; }
 .sm-ask-relation-source, .sm-ask-relation-target { color: hsl(var(--foreground, 214.29 31.82% 91.37%)); }
 .sm-ask-relation-type { color: hsl(var(--info, 198.44 93.2% 59.61%)); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.6875rem; }

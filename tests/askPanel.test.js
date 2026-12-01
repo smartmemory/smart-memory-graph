@@ -26,6 +26,7 @@ import {
   evidenceSelection,
   normalizeAskResponse,
   normalizeInitialAnswer,
+  relatedLists,
   relationEdgeId,
   RELATION_FIELDS,
   relationSelection,
@@ -86,6 +87,83 @@ describe('AskResult rendering', () => {
   });
 });
 
+describe('AskResult related lists (DEMO-1204-ASK-RELATED-LISTS-1)', () => {
+  const ANSWER =
+    'No decision is recorded on this. Related decisions: "Deviation logging, v1.1" [dec_ca6e932d60f9]; ' +
+    '"Pause new screening at site 03." [dec_ced77a8a5a71]. Related notes: "Visit schedule, protocol section" ' +
+    '[203b04f3-1111-2222-3333-444455556666].';
+  const RELATED = {
+    answer: ANSWER,
+    reasoning: '',
+    evidence: [{ item_id: '203b04f3-1111-2222-3333-444455556666', content: 'Visit schedule, protocol section: weeks 2, 4.' }],
+    relations: [],
+    decision: null,
+    lanes_failed: [],
+    answer_lead: 'No decision is recorded on this.',
+    related_decisions: [
+      { id: 'dec_ca6e932d60f9', text: 'Deviation logging, v1.1' },
+      { id: 'dec_ced77a8a5a71', text: 'Pause new screening at site 03.' },
+    ],
+    related_notes: [{ id: '203b04f3-1111-2222-3333-444455556666', text: 'Visit schedule, protocol section' }],
+  };
+  const answerArea = (html) => html.split('<h4 class="sm-ask-section-title">Evidence</h4>')[0];
+
+  it('shows the lead sentence, then each list one item per line, with no ids as text', () => {
+    const html = renderToStaticMarkup(createElement(AskResult, { result: normalizeAskResponse(RELATED), onSelect: () => {} }));
+    const area = answerArea(html);
+
+    expect(area).toContain('<p class="sm-ask-answer" data-testid="ask-answer">No decision is recorded on this.</p>');
+    expect(area).not.toContain('Related decisions:');
+    expect(area.match(/data-testid="ask-related-decision-row"/g)).toHaveLength(2);
+    expect(area.match(/data-testid="ask-related-note-row"/g)).toHaveLength(1);
+    expect(area.indexOf('Related decisions')).toBeLessThan(area.indexOf('Related notes'));
+    expect(area.indexOf('Deviation logging, v1.1')).toBeLessThan(area.indexOf('Pause new screening'));
+    // Ids address the rows (data-item-id) but are never visible text.
+    const visible = area.replace(/<[^>]*>/g, ' ');
+    expect(visible).not.toMatch(/dec_|203b04f3/);
+    expect(area).toContain('data-item-id="dec_ca6e932d60f9"');
+  });
+
+  it('opens the record when a related row is selected', () => {
+    const onSelect = vi.fn();
+    const tree = AskResult({ result: normalizeAskResponse(RELATED), onSelect });
+    const find = (node, testId) => {
+      if (!node || typeof node !== 'object') return null;
+      if (Array.isArray(node)) return node.map((n) => find(n, testId)).find(Boolean) || null;
+      if (node.props?.['data-testid'] === testId) return node;
+      if (typeof node.type === 'function') return find(node.type(node.props), testId);
+      return find(node.props?.children, testId);
+    };
+    const row = find(tree, 'ask-related-decision-row');
+    row.props.onClick();
+    expect(onSelect).toHaveBeenCalledWith('dec_ca6e932d60f9', expect.objectContaining({ kind: 'evidence' }));
+  });
+
+  it('hides an empty list and its heading', () => {
+    const html = renderToStaticMarkup(
+      createElement(AskResult, { result: normalizeAskResponse({ ...RELATED, related_notes: [] }) })
+    );
+    expect(html).toContain('ask-related-decisions');
+    expect(html).not.toContain('Related notes');
+  });
+
+  it('falls back to the plain answer when the server sends no lists (Lite, older servers)', () => {
+    const { answer_lead, related_decisions, related_notes, ...old } = RELATED;
+    const result = normalizeAskResponse(old);
+    expect(relatedLists(result)).toBeNull();
+    const html = renderToStaticMarkup(createElement(AskResult, { result }));
+    expect(html).toContain(`data-testid="ask-answer">${ANSWER.replace(/"/g, '&quot;')}</p>`);
+    expect(html).not.toContain('ask-related-');
+  });
+
+  it('drops related rows with no id or no text and keeps the plain answer when none are left', () => {
+    const result = normalizeAskResponse({ ...RELATED, related_decisions: [{ id: '', text: 'x' }, { id: 'd' }, 'x'], related_notes: null });
+    expect(result.related_decisions).toEqual([]);
+    expect(result.related_notes).toEqual([]);
+    expect(relatedLists(result)).toBeNull();
+  });
+});
+
 describe('AskPanel initial render', () => {
   it('renders a question box and a disabled submit before anything is typed', () => {
     const html = renderToStaticMarkup(createElement(AskPanel, { adapter: fakeAdapter() }));
@@ -133,7 +211,17 @@ describe('AskPanel initialAnswer', () => {
   it('hands the normalized answer to the view, the same shape a live answer has', () => {
     expect(normalizeInitialAnswer({ question: 'q', result: { answer: 'partial' } })).toEqual({
       question: 'q',
-      result: { answer: 'partial', reasoning: '', evidence: [], relations: [], decision: null, lanes_failed: [] },
+      result: {
+        answer: 'partial',
+        reasoning: '',
+        evidence: [],
+        relations: [],
+        decision: null,
+        lanes_failed: [],
+        answer_lead: null,
+        related_decisions: [],
+        related_notes: [],
+      },
     });
   });
 });
