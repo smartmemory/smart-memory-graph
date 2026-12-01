@@ -17,8 +17,20 @@ import { useRefreshScheduler } from './useRefreshScheduler';
  *   Every signal goes through the shared refresh scheduler (src/core/refreshScheduler.js,
  *   UI-REFRESH-FU-2): a signal during a fetch gives one trailing fetch when it settles, and no
  *   background fetch starts while the tab is hidden, it runs once when the tab is visible again.
- * @returns {{ nodes, edges, loading, error, stats, refresh, incrementStats }}
+ * GRAPH-REFRESH-NOT-FULL-1: the SDK answers an unchanged graph from its ETag cache with the SAME response object,
+ * so a background refresh that gets the object it already processed stops there (no normalize, no coalesce, no
+ * publish). A background refresh never runs the list fallback: a failure keeps the current graph. `refreshIfStale`
+ * starts a background refresh only when the last successful load is older than `maxAgeMs` (the reconnect path).
+ * GRAPH-REFRESH-NOT-FULL-1 (loading-cover class): `loading` means "nothing to show yet". Once a graph has been
+ * published, no fetch sets it again, whoever starts it (refresh(), a stream reconnect, an `online`/visibility
+ * resume, a 401 retry, `onGraphCleared`, an adapter change, the Refresh button): the new data swaps in place. Only the
+ * first load of this hook, with nothing on screen, draws the cover. A failed read over a shown graph keeps it (no list
+ * fallback, no error state), as a background one always did.
+ * @returns {{ nodes, edges, loading, error, stats, refresh, refreshIfStale, incrementStats }}
  */
+/** A reconnect within this long of the last successful load does not refetch (one host refresh tick, 30 s). */
+export const GRAPH_FRESH_MS = 30000;
+
 export function useGraphData(adapter, { refreshSignal, active = true } = {}) {
   const [nodes, setNodes] = useState([]);
   const [edges, setEdges] = useState([]);
@@ -28,6 +40,11 @@ export function useGraphData(adapter, { refreshSignal, active = true } = {}) {
   // Latest-request guard: a slow earlier fetch must not overwrite a newer one.
   const seqRef = useRef(0);
   const lastDataRef = useRef(null);
+  // GRAPH-REFRESH-NOT-FULL-1: the last raw full-graph response processed, and when the last load succeeded.
+  const lastRawRef = useRef(null);
+  const loadedAtRef = useRef(0);
+  // Set by the first publish and never cleared: from then on a graph is on screen and no fetch may cover it.
+  const shownRef = useRef(false);
   // The only way to start a background fetch: signals become triggers, never direct calls.
   const fetchRef = useRef(null);
   const refreshScheduler = useRefreshScheduler(() => active && fetchRef.current?.({ background: true }));
@@ -38,12 +55,11 @@ export function useGraphData(adapter, { refreshSignal, active = true } = {}) {
     const end = refreshScheduler.begin(); // reads the server after every signal so far
     const seq = ++seqRef.current;
     const isCurrent = () => seq === seqRef.current;
-    if (!background) {
-      setLoading(true);
-      setError(null);
-    }
+    if (!background) setError(null);
+    if (!background && !shownRef.current) setLoading(true); // the cover is only for a load with nothing to show
     // Same data as last time: keep the existing arrays so the canvas merge does not re-run.
     const publish = (nextNodes, nextEdges, nextStats) => {
+      shownRef.current = true;
       const key = JSON.stringify([nextNodes, nextEdges]);
       if (key === lastDataRef.current) return;
       lastDataRef.current = key;
@@ -51,10 +67,21 @@ export function useGraphData(adapter, { refreshSignal, active = true } = {}) {
       setEdges(nextEdges);
       setStats(nextStats);
     };
+    let rawForThisFetch = null;
     try {
       let graphNodes, graphEdges;
       try {
         const graphData = await adapter.getFullGraph();
+        if (background && graphData && graphData === lastRawRef.current) {
+          // The SDK's 304 path: the same body as last time, already on screen. A foreground reload (a user
+          // action, a cleared canvas) still runs the whole path below.
+          if (isCurrent()) {
+            loadedAtRef.current = Date.now();
+            setError(null);
+          }
+          return;
+        }
+        rawForThisFetch = graphData;
         const normalized = normalizeAPIResponse(graphData);
         graphNodes = normalized.nodes;
         graphEdges = normalized.edges;
@@ -62,6 +89,10 @@ export function useGraphData(adapter, { refreshSignal, active = true } = {}) {
         // Auth errors: don't bother with fallback — it'll fail too
         const status = fullGraphErr?.status;
         if (status === 401 || status === 403) throw fullGraphErr;
+        // A background refresh (interval, focus, reconnect) keeps the current graph on failure: the list
+        // fallback is up to 2000 items plus a bulk edge read, a fan-out only a first load that truly failed needs.
+        // Same for any read over a shown graph (refresh(), Refresh button): never swap a full graph for the list.
+        if (background || shownRef.current) throw fullGraphErr;
         console.warn('[useGraphData] getFullGraph failed, falling back to listMemories:', fullGraphErr?.message || fullGraphErr);
         // Fallback: use memory list + edge bulk
         const memoriesRes = await adapter.listMemories(2000);
@@ -143,12 +174,14 @@ export function useGraphData(adapter, { refreshSignal, active = true } = {}) {
       }
 
       if (!isCurrent()) return; // a newer fetch owns the state
+      lastRawRef.current = rawForThisFetch;
+      loadedAtRef.current = Date.now();
       setError(null); // a background success also clears an earlier failed load
       publish(coalescedNodes, coalescedEdges, { nodes: coalescedNodes.length, edges: coalescedEdges.length, types: typeCounts });
     } catch (err) {
       if (!isCurrent()) return;
-      if (background) {
-        console.warn('[useGraphData] background refresh failed, keeping the current graph:', err?.message || err);
+      if (background || shownRef.current) {
+        console.warn(background ? '[useGraphData] background refresh failed, keeping the current graph:' : '[useGraphData] refresh failed over a shown graph, keeping it:', err?.message || err);
       } else {
         setError(err.message);
       }
@@ -189,8 +222,16 @@ export function useGraphData(adapter, { refreshSignal, active = true } = {}) {
     });
   }, []);
 
-  // refresh() stays a foreground reload; callers pass it around as a bare callback.
+  // refresh() runs the whole read path (no 304 shortcut, list fallback on failure); over a shown graph it never covers.
   const refresh = useCallback(() => fetchGraph(), [fetchGraph]);
 
-  return { nodes, edges, loading, error, stats, refresh, incrementStats };
+  // Reconnect path: a background refresh only when the last successful load is older than maxAgeMs.
+  const refreshIfStale = useCallback((maxAgeMs = GRAPH_FRESH_MS) => {
+    const age = Date.now() - loadedAtRef.current;
+    if (loadedAtRef.current && age < maxAgeMs) return false;
+    refreshScheduler.trigger('stale');
+    return true;
+  }, [refreshScheduler]);
+
+  return { nodes, edges, loading, error, stats, refresh, refreshIfStale, incrementStats };
 }
