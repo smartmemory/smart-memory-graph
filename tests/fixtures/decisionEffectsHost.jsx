@@ -38,6 +38,16 @@ function fixture(name) {
     drops: [{ id: 'pilot', dropped: 'stop dosing when ALT is above 5 times ULN' }] } };
   if (name === 'drop-partial') return { ...pilots, decisionEffects: { ...pilots.decisionEffects,
     drops: [{ id: 'pilot', dropped: 'stop dosing when ALT is above 5 times ULN' }], conflict_check: checks.partial } };
+  // BUG-EFFECTS-DROPPED-REQ-ALSO-CONFLICT-1: the rule a draft replaces with a dropped requirement is also a conflict row.
+  const dropRow = (id, dropped) => ({ id, why: 'This draft drops a requirement of this rule: ' + dropped, freshness: { kind: 'computed' } });
+  if (name === 'drop-conflict') return { ...pilots, decisionEffects: { ...pilots.decisionEffects,
+    drops: [{ id: 'pilot', dropped: 'stop dosing when ALT is above 5 times ULN' }],
+    conflicts: [dropRow('pilot', 'stop dosing when ALT is above 5 times ULN')],
+    counts: { ...pilots.decisionEffects.counts, conflicts: 1 } } };
+  if (name === 'drop-conflict-two') return { ...email, decisionEffects: { ...email.decisionEffects,
+    drops: [{ id: 'vendor', dropped: 'use an EU vendor' }],
+    conflicts: [...email.decisionEffects.conflicts, dropRow('vendor', 'use an EU vendor')],
+    counts: { ...email.decisionEffects.counts, conflicts: 2 } } };
   if (name === 'propose') return { ...pilots, decisionEffects: { ...pilots.decisionEffects, policy: 'propose' } };
   if (name === 'multi') return { ...email, decisionEffects: { ...email.decisionEffects,
     conflicts: [...email.decisionEffects.conflicts, { ...email.decisionEffects.conflicts[0], id: 'growth' }] } };

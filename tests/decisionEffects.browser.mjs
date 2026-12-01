@@ -185,6 +185,34 @@ test('a dropped requirement keeps Save off until Replace anyway, which commits a
   assert.deepEqual((await readCommit()).answers, { pilot: { choice: 'replace' } });
 });
 
+test('a dropped requirement also listed as a conflict is settled by Replace anyway alone', async () => {
+  await show('drop-conflict');
+  const text = await bar().innerText();
+  assert.match(text, /1 conflict · 1 replaced/);
+  assert.match(text, /drops a requirement of the rule it replaces/);
+  assert.equal(await button('Resolve conflict').count(), 0);
+  assert.equal(await button('Save decision').isEnabled(), false);
+  await bar().getByRole('button', { name: 'Replace anyway', exact: true }).click();
+  assert.match(await bar().innerText(), /0 conflicts · 1 replaced/);
+  assert.equal(await button('Save decision').isEnabled(), true);
+  await button('Save decision').click();
+  assert.deepEqual((await readCommit()).answers, { pilot: { choice: 'replace' } });
+});
+
+test('a drop conflict next to a judged conflict: Resolve conflict opens the judged one, both settle', async () => {
+  await show('drop-conflict-two');
+  assert.match(await bar().innerText(), /2 conflicts · 1 replaced/);
+  await button('Resolve conflict').click();
+  assert.match(await aside().innerText(), /outside the EU/);
+  await aside().getByRole('button', { name: 'Replace the old rule', exact: true }).click();
+  assert.match(await bar().innerText(), /1 conflict · 1 replaced/);
+  assert.equal(await button('Resolve conflict').count(), 0);
+  assert.equal(await button('Save decision').isEnabled(), false);
+  await bar().getByRole('button', { name: 'Replace anyway', exact: true }).click();
+  await button('Save decision').click();
+  assert.deepEqual((await readCommit()).answers, { eu: { choice: 'replace' }, vendor: { choice: 'replace' } });
+});
+
 test('Cancel on a dropped requirement changes nothing', async () => {
   await show('drop');
   await bar().getByRole('button', { name: 'Cancel', exact: true }).click();

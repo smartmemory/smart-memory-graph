@@ -10,7 +10,7 @@ import EffectsCanvas, { formatDate } from './EffectsCanvas';
 import { CommitBar, RulesSlider } from './EffectControls';
 import EffectsLegend, { mapLegendKeys } from './EffectsLegend';
 import { mapCountLabel, mapEffects, mapWindow, visibleReview } from './focusGraph';
-import { useCommit, usePanel, useThemeStyle } from './useEffectsState';
+import { unsettledConflicts, useCommit, usePanel, useThemeStyle } from './useEffectsState';
 import './effects.css';
 
 const REPLAY_STEP_MS = 900;
@@ -100,7 +100,7 @@ function useMapCommit(draft, actions, today, panels) {
   const labels = new Map((draft?.data.nodes || []).map(n => [n.id, n.label]));
   return {
     ...state,
-    unsettled: (draft?.conflicts || []).filter(c => !state.choices[c.id] && !c.resolution),
+    unsettled: unsettledConflicts(draft || empty, state.choices, state.dropChoices),
     drops: (draft?.drops || []).map(d => ({ ...d, label: labels.get(d.id) || d.id })),
     onSave: live && policyKnown && actions.onCommit ? () => state.commit(state.choices) : undefined,
   };

@@ -185,6 +185,8 @@ export function CommitBar({ effects, unsettled, review, onConflict, onSave, onCa
   const check = effects.conflict_check;
   const canSave = checkAllowsSave(check);
   const dropsOpen = drops.filter(d => !dropChoices[d.id]).length;
+  // A conflict that is also a drop is settled on its drop card (Replace anyway), not by "Resolve conflict".
+  const own = unsettled.filter(c => !drops.some(d => d.id === c.id));
   const partial = check?.state === 'partial';
   const summary = !(conflicts || effects.conflicts.length || canSave || (partial && check.checked > 0)) ? 'Conflicts not checked'
     : plural(conflicts, 'conflict') + (partial ? ' among ' + check.checked + ' checked' : '');
@@ -194,10 +196,10 @@ export function CommitBar({ effects, unsettled, review, onConflict, onSave, onCa
     <p className="de-coverage">{coverageMessage(check, effects.replaces.length > 0)}</p>
     {drops.map(d => <DropCard key={d.id} drop={d} label={d.label} chosen={!!dropChoices[d.id]}
       onReplace={onSave && canSave ? onReplaceAnyway : null} onCancel={onCancel} busy={busy} />)}
-    <p>{nextStep(effects, unsettled, review, onSave, canSave, dropsOpen)}</p>
+    <p>{nextStep(effects, own, review, onSave, canSave, dropsOpen)}</p>
     <div className="de-actions">
-      {conflicts > 0 && <button className="de-primary" disabled={busy}
-        onClick={() => onConflict(unsettled[0].id)}>Resolve conflict</button>}
+      {own.length > 0 && <button className="de-primary" disabled={busy}
+        onClick={() => onConflict(own[0].id)}>Resolve conflict</button>}
       {onSave && <button className={conflicts ? '' : 'de-primary'} disabled={busy || !!conflicts || !canSave || !!dropsOpen} onClick={onSave}>
         {effects.policy === 'propose' ? 'Send for review' : 'Save decision'}</button>}
       <button onClick={onCancel} disabled={busy || !onCancel}>Discard</button>

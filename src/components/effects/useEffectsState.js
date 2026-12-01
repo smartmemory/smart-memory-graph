@@ -32,6 +32,17 @@ export function usePanel() {
   return { panel, openPanel, closePanel, opener, setPanel };
 }
 
+// A conflict row whose rule is also in `drops` came from the drop check (BUG-EFFECTS-DROPPED-REQ-ALSO-CONFLICT-1): it is
+// settled by that drop's Replace anyway (or Cancel), never by a separate conflict choice.
+export function isDropConflict(effects, id) {
+  return (effects.drops || []).some(d => d.id === id);
+}
+
+export function unsettledConflicts(effects, choices, dropChoices) {
+  return (effects.conflicts || []).filter(c => isDropConflict(effects, c.id)
+    ? !dropChoices[c.id] : !choices[c.id] && !c.resolution);
+}
+
 export function useCommit(effects, actions, draft, policyKnown, panel, closePanel) {
   const [choices, setChoices] = useState(() => Object.create(null));
   const [dropChoices, setDropChoices] = useState(() => Object.create(null));
@@ -43,6 +54,7 @@ export function useCommit(effects, actions, draft, policyKnown, panel, closePane
     if (!actions.onCommit || pending.current || !draft || !policyKnown || !checkAllowsSave(effects.conflict_check)) return;
     const answers = Object.create(null);
     for (const c of effects.conflicts) {
+      if (isDropConflict(effects, c.id)) continue; // answered by its drop below
       const answer = c.resolution || resolutions[c.id];
       if (!answer) return;
       answers[c.id] = answer;
