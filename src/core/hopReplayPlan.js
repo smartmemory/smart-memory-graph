@@ -121,7 +121,8 @@ export function buildBfsHopNodeSets({ startNodeId, adjacency, reachable, hopCoun
  * @param {Object} params
  * @param {string} params.seedId
  * @param {Map<string, Array<{id: string}>>} params.adjacency - from `buildAdjacency`, visible links only
- * @param {(id: string) => boolean} [params.isVisible] - a forced id the filters hide is left out
+ * @param {(id: string) => boolean} [params.isVisible] - a forced id the filters hide is left out; a forced id
+ *   also needs a link in `adjacency` (the allowed relations only) to a node of the hop before, else it is left out
  * @param {Array<Array<string>>} [params.forced]
  * @param {number} [params.maxPerHop]
  * @returns {{hopNodeSets: Array<Array<string>>, capped: boolean}}
@@ -133,8 +134,13 @@ export function planSteppedHops({ seedId, adjacency, isVisible = () => true, for
   let capped = false;
   for (let hop = 1; frontier.length; hop++) {
     const hopNodes = [];
+    // BUG-GRAPH-HOPS-ISOLATE-FIXES-1 (post-land F1): a forced id is reachable only through the same
+    // relation-qualified adjacency an ordinary neighbour uses, so a link the relation filter
+    // excludes cannot carry it into the hop. Forced ids keep their place first and their cap exemption.
+    const reachable = new Set();
+    for (const fid of frontier) for (const { id } of adjacency.get(fid) || []) reachable.add(id);
     for (const id of forced[hop] || []) {
-      if (visited.has(id) || !isVisible(id)) continue;
+      if (visited.has(id) || !isVisible(id) || !reachable.has(id)) continue;
       visited.add(id);
       hopNodes.push(id);
     }

@@ -474,7 +474,7 @@ function WorkspaceGraph({
   hopRevealRef.current = filters.showExtracted ? null : {
     canShow: (node) => node.data('category') === 'entity',
     // BUG-GRAPH-HOPS-IGNORE-RELATION-FILTER-1: a link of an unchecked relation type is not walked.
-    edgeAllowed: (edge) => !filters.activeEdgeTypes || filters.activeEdgeTypes.has(edge.data('type')),
+    edgeAllowed: (edge) => filters.isRelationTypeActive(edge.data('type')),
     show: (ids) => filters.revealNodes('pick', ids),
   };
   const multiHop = useMultiHopReplay({
