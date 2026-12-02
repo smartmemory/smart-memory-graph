@@ -65,9 +65,29 @@ describe('citationParts', () => {
     expect(citationParts('x [24d9].', recs)).toEqual([{ text: 'x [24d9].' }]);
   });
 
-  it('drops a citation of a machine id that names no record it was shown, with its leading space', () => {
-    expect(citationParts('Done [dec_ffffffffffff].', recs)).toEqual([{ text: 'Done.' }]);
-    expect(citationParts('Done【9f1c2d3e-aaaa-bbbb-cccc-ddddeeeeffff】.', recs)).toEqual([{ text: 'Done.' }]);
+  it('never erases an unresolved server id: it becomes a source marker keeping the id (fix r1, review M1)', () => {
+    const unresolved = (id) => ({ item_id: id, content: '', label: 'source', unresolved: true });
+    expect(citationParts('Done [dec_ffffffffffff].', recs)).toEqual([{ text: 'Done ' }, { cite: [unresolved('dec_ffffffffffff')], bare: false }, { text: '.' }]);
+    expect(citationParts('Done【9f1c2d3e-aaaa-bbbb-cccc-ddddeeeeffff】.', recs)[1]).toEqual({ cite: [unresolved('9f1c2d3e-aaaa-bbbb-cccc-ddddeeeeffff')], bare: false });
+    // review probe: a cited decision missing from the local lists (not necessarily invented) keeps its provenance.
+    expect(citationParts('Launch is Tuesday [dec_ced77a8a5a71].', recs)[1]).toEqual({ cite: [unresolved('dec_ced77a8a5a71')], bare: false });
+    // A list keeps every name: the known one as its title, the unknown one as a marker.
+    expect(citationParts('x [dec_3808040e409f, dec_ffffffffffff].', recs)[1].cite.map((c) => c.label)).toEqual(['Launch moves to 15 September 2026', 'source']);
+  });
+
+  it('reads back-to-back bracketed citations as one list (live reply, fix r1 re-run)', () => {
+    const live = 'The app launches on Tuesday 15 September 2026. 【dec_3808040e409f】【24d92391-96d5-5aa8-85fc-a6af034a4769】';
+    const parts = citationParts(live, recs);
+    expect(parts).toEqual([
+      { text: 'The app launches on Tuesday 15 September 2026. ' },
+      { cite: [expect.objectContaining({ label: 'Launch moves to 15 September 2026' }), expect.objectContaining({ label: 'Launch week plan' })], bare: false },
+    ]);
+    expect(citationParts('x [dec_3808040e409f] [dec_3808040e409f].', recs)[1].cite).toHaveLength(1);
+  });
+
+  it('reads a bare id in parentheses as its record (live reasoning)', () => {
+    const parts = citationParts('The current decision (dec_3808040e409f) supersedes the plan.', recs);
+    expect(parts.map((p) => ('text' in p ? p.text : `<${p.cite[0].label}>`)).join('')).toBe('The current decision (<Launch moves to 15 September 2026>) supersedes the plan.');
   });
 
   it('leaves brackets that are not citations as text', () => {
@@ -79,10 +99,47 @@ describe('citationParts', () => {
     expect(mixed.map((p) => ('text' in p ? p.text : p.cite[0].label))).toEqual(['Mixed [', 'Launch moves to 15 September 2026', ', see notes].']);
   });
 
-  it('shows a bare machine id in prose as its record, and drops an unknown one', () => {
+  it('shows a bare known id in prose as its record, and an unknown bare server id as a marker', () => {
     const parts = citationParts('Per dec_3808040e409f the date moved; see dec_aaaaaaaaaaaa too.', recs);
     expect(parts[1]).toEqual({ cite: [expect.objectContaining({ item_id: 'dec_3808040e409f' })], bare: true });
-    expect(parts.filter((p) => 'text' in p).map((p) => p.text).join('')).toBe('Per  the date moved; see too.');
+    expect(parts[3]).toEqual({ cite: [expect.objectContaining({ item_id: 'dec_aaaaaaaaaaaa', unresolved: true })], bare: true });
+    expect(parts.filter((p) => 'text' in p).map((p) => p.text).join('')).toBe('Per  the date moved; see  too.');
+  });
+
+  it('never deletes ordinary text that only looks like an id (review M1 probes)', () => {
+    for (const text of ['The setting is mem_limit and the field is item_count.', 'x [mem_limit] [24d9] [item_count].',
+      'Per dec_3808040e409f.5 no.', 'Build deadbeef shipped in 2026.', 'See dec_ffffffffffff-b and dec_fff.']) {
+      expect(citationParts(text, recs)).toEqual([{ text }]);
+    }
+  });
+
+  it('keeps the prose punctuation next to a bare citation (review M1 probe)', () => {
+    const parts = citationParts('Per dec_3808040e409f—the launch moved.', recs);
+    expect(parts).toEqual([
+      { text: 'Per ' },
+      { cite: [expect.objectContaining({ item_id: 'dec_3808040e409f', label: 'Launch moves to 15 September 2026' })], bare: true },
+      { text: '—the launch moved.' },
+    ]);
+  });
+
+  it('resolves bare citations core accepts: a unique hex prefix and a custom id with Unicode hyphens (review M2)', () => {
+    const prefix = citationParts('Per 24d92391 the launch moved.', recs);
+    expect(prefix[1]).toEqual({ cite: [expect.objectContaining({ item_id: NOTE_ID, label: 'Launch week plan' })], bare: true });
+    expect(prefix.map((p) => ('text' in p ? p.text : '<>')).join('')).toBe('Per <> the launch moved.');
+    const ct = records([['CT-Q-0587', 'Pause new screening at site 03.'], ['CT-Q-0587-B', 'Other query.']]);
+    const custom = citationParts('Per CT‑Q‑0587 the site is paused.', ct);
+    expect(custom[1]).toEqual({ cite: [expect.objectContaining({ item_id: 'CT-Q-0587' })], bare: true });
+    expect(custom.map((p) => ('text' in p ? p.text : '<>')).join('')).toBe('Per <> the site is paused.');
+    // Whole ids only: the longer CT-Q-0587-B is its own record, never CT-Q-0587 plus "-B"; upper case reads too.
+    expect(citationParts('See CT-Q-0587-B.', ct)[1].cite[0].item_id).toBe('CT-Q-0587-B');
+    expect(citationParts('DEC_3808040E409F moved it.', recs)[0].cite[0].item_id).toBe('dec_3808040e409f');
+  });
+
+  it('a bare prefix two records share, or one under 8 characters, names nothing and stays as written', () => {
+    const two = records([[NOTE_ID, 'A'], ['24d92391-aaaa-5aa8-85fc-a6af034a4769', 'B']]);
+    expect(citationParts('Per 24d92391 x.', two)).toEqual([{ text: 'Per 24d92391 x.' }]);
+    expect(citationParts('Per 24d92391-96d5 x.', two)[1].cite[0].item_id).toBe(NOTE_ID);
+    expect(citationParts('Per 24d9239 x.', recs)).toEqual([{ text: 'Per 24d9239 x.' }]);
   });
 
   it('keeps prose words and human record numbers that are not machine ids', () => {
@@ -155,6 +212,24 @@ describe('AskResult with the real reply (BUG-WEB-ASK-RAW-IDS-1)', () => {
     expect(found.length).toBe(3);
     found[2].props.onClick();
     expect(onSelect).toHaveBeenCalledWith(NOTE_ID, { kind: 'evidence', item: { item_id: NOTE_ID, content: REAL_REPLY.evidence[1].content } });
+  });
+
+  it('shows an unresolved server id as a neutral "source" marker with the id only in its tooltip (fix r1)', () => {
+    const html = renderToStaticMarkup(createElement(AskResult, {
+      result: normalizeAskResponse({ ...REAL_REPLY, answer: 'Launch is Tuesday [dec_ced77a8a5a71].', reasoning: '' }),
+      onSelect: () => {},
+    }));
+    expect(html).toContain('Launch is Tuesday (<span class="sm-ask-citation-unresolved" data-testid="ask-citation-unresolved" ' +
+      'data-item-id="dec_ced77a8a5a71" title="A source not listed with this answer (dec_ced77a8a5a71)">source</span>).');
+    expect(visibleText(html)).not.toMatch(RAW_ID);
+  });
+
+  it('the film question "When does the app launch": no raw id text anywhere, each citation a title button', () => {
+    const html = renderToStaticMarkup(createElement(AskResult, { result, onSelect: () => {} }));
+    expect(visibleText(html)).not.toMatch(RAW_ID);
+    expect(html).not.toContain('ask-citation-unresolved');
+    const buttons = [...html.matchAll(/<button type="button" class="sm-ask-citation"[^>]*>([^<]*)<\/button>/g)].map((m) => m[1]);
+    expect(buttons).toEqual(['Launch moves to 15 September 2026', 'Launch moves to 15 September 2026', 'Launch week plan']);
   });
 
   it('disables citation titles when the host passed no onSelect', () => {

@@ -182,8 +182,10 @@ describe('AskResult related lists (DEMO-1204-ASK-RELATED-LISTS-1)', () => {
     expect(visible).not.toMatch(/dec_|[0-9a-f]{8}-[0-9a-f]{4}-/);
     expect(html).not.toContain('sm-ask-row-id');
     expect(html).toContain('data-item-id="dec_ca6e932d60f9"');
-    // dec_ced77a8a5a71 is in no list on an older server, so its citation names no known record and is dropped.
+    // dec_ced77a8a5a71 is in no list on an older server: it names no record this reply carries, so it is shown as a
+    // neutral "source" marker with its id kept in data-item-id, never erased (fix r1, review M1).
     expect(html.match(/data-testid="ask-citation"/g)).toHaveLength(2);
+    expect(html).toContain('data-testid="ask-citation-unresolved" data-item-id="dec_ced77a8a5a71"');
     expect(visible).toContain('Visit schedule, protocol section');
   });
 

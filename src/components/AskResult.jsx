@@ -151,20 +151,33 @@ function CitedText({ text, records, onSelect }) {
         {part.cite.map((cite, i) => (
           <Fragment key={cite.item_id}>
             {i > 0 ? '; ' : null}
-            <button
-              type="button"
-              className="sm-ask-citation"
-              data-testid="ask-citation"
-              data-item-id={cite.item_id}
-              disabled={!selectable}
-              title={citationTooltip(cite.content, cite.label) || undefined}
-              onClick={() => {
-                const payload = evidenceSelection({ item_id: cite.item_id, content: cite.content });
-                if (payload) onSelect(payload[0], payload[1]);
-              }}
-            >
-              {cite.label}
-            </button>
+            {cite.unresolved ? (
+              // Fix r1 (review M1): a server id naming no record this answer carries is never erased and never shown
+              // raw: a neutral marker keeps the provenance, the id only in its tooltip and data-item-id.
+              <span
+                className="sm-ask-citation-unresolved"
+                data-testid="ask-citation-unresolved"
+                data-item-id={cite.item_id}
+                title={`A source not listed with this answer (${cite.item_id})`}
+              >
+                {cite.label}
+              </span>
+            ) : (
+              <button
+                type="button"
+                className="sm-ask-citation"
+                data-testid="ask-citation"
+                data-item-id={cite.item_id}
+                disabled={!selectable}
+                title={citationTooltip(cite.content, cite.label) || undefined}
+                onClick={() => {
+                  const payload = evidenceSelection({ item_id: cite.item_id, content: cite.content });
+                  if (payload) onSelect(payload[0], payload[1]);
+                }}
+              >
+                {cite.label}
+              </button>
+            )}
           </Fragment>
         ))}
         {part.bare ? null : ')'}
