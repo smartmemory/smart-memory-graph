@@ -1,3 +1,5 @@
+import { Fragment } from 'react';
+import { citableRecords, citationParts, citationTooltip } from '../core/askCitations';
 import {
   answerRepeatsDecision,
   evidenceSelection,
@@ -27,6 +29,8 @@ export default function AskResult({ result, onSelect }) {
   const lanesFailed = Array.isArray(result.lanes_failed) ? result.lanes_failed : [];
   const selectable = typeof onSelect === 'function';
   const related = relatedLists(result);
+  // BUG-WEB-ASK-RAW-IDS-1: the records the answer text may cite, so each citation shows a title, never an id.
+  const records = citableRecords(result);
 
   return (
     <div className="sm-ask-result" data-testid="ask-result">
@@ -40,21 +44,21 @@ export default function AskResult({ result, onSelect }) {
 
       {related ? (
         <>
-          <p className="sm-ask-answer" data-testid="ask-answer">{related.lead}</p>
+          <p className="sm-ask-answer" data-testid="ask-answer"><CitedText text={related.lead} records={records} onSelect={onSelect} /></p>
           <RelatedList title="Related decisions" kind="decision" rows={related.decisions} onSelect={onSelect} />
           <RelatedList title="Related notes" kind="note" rows={related.notes} onSelect={onSelect} />
           {related.notice ? (
-            <p className="sm-ask-answer sm-ask-answer-notice" data-testid="ask-answer-notice">{related.notice}</p>
+            <p className="sm-ask-answer sm-ask-answer-notice" data-testid="ask-answer-notice"><CitedText text={related.notice} records={records} onSelect={onSelect} /></p>
           ) : null}
         </>
       ) : answerRepeatsDecision(answer, decision) ? null : (
-        <p className="sm-ask-answer" data-testid="ask-answer">{answer}</p>
+        <p className="sm-ask-answer" data-testid="ask-answer"><CitedText text={answer} records={records} onSelect={onSelect} /></p>
       )}
 
       {reasoning ? (
         <details className="sm-ask-reasoning">
           <summary>Why</summary>
-          <p data-testid="ask-reasoning">{reasoning}</p>
+          <p data-testid="ask-reasoning"><CitedText text={reasoning} records={records} onSelect={onSelect} /></p>
         </details>
       ) : null}
 
@@ -76,16 +80,9 @@ export default function AskResult({ result, onSelect }) {
                     if (payload) onSelect(payload[0], payload[1]);
                   }}
                 >
-                  {related ? (
-                    // DEMO-1204-ASK-RELATED-LISTS-1 r1: the structured answer shows no raw record id; the id stays in
-                    // data-item-id and the selection.
-                    <span className="sm-ask-row-content">{item.content || 'Untitled record'}</span>
-                  ) : (
-                    <>
-                      <span className="sm-ask-row-content">{item.content}</span>
-                      <span className="sm-ask-row-id">{item.item_id}</span>
-                    </>
-                  )}
+                  {/* BUG-WEB-ASK-RAW-IDS-1 (after DEMO-1204-ASK-RELATED-LISTS-1 r1): a row shows the record's text,
+                      never its id; the id stays in data-item-id and the selection. */}
+                  <span className="sm-ask-row-content">{item.content || 'Untitled record'}</span>
                 </button>
               </li>
             ))}
@@ -136,6 +133,57 @@ export default function AskResult({ result, onSelect }) {
       ) : null}
     </div>
   );
+}
+
+// BUG-WEB-ASK-RAW-IDS-1: answer text with each citation shown as the cited record's short title. A title opens its
+// record the way an evidence row does; the id is only in data-item-id and the selection, never in the text.
+function CitedText({ text, records, onSelect }) {
+  const selectable = typeof onSelect === 'function';
+  const parts = citationParts(text, records);
+  return parts.map((part, index) => {
+    if ('text' in part) return <Fragment key={index}>{part.text}</Fragment>;
+    const previous = parts[index - 1];
+    const space = !part.bare && previous && 'text' in previous && !/\s$/.test(previous.text) ? ' ' : '';
+    return (
+      <Fragment key={index}>
+        {space}
+        {part.bare ? null : '('}
+        {part.cite.map((cite, i) => (
+          <Fragment key={cite.item_id}>
+            {i > 0 ? '; ' : null}
+            {cite.unresolved ? (
+              // Fix r1 (review M1): a server id naming no record this answer carries is never erased and never shown
+              // raw: a neutral marker keeps the provenance, the id only in its tooltip and data-item-id.
+              <span
+                className="sm-ask-citation-unresolved"
+                data-testid="ask-citation-unresolved"
+                data-item-id={cite.item_id}
+                title={`A source not listed with this answer (${cite.item_id})`}
+              >
+                {cite.label}
+              </span>
+            ) : (
+              <button
+                type="button"
+                className="sm-ask-citation"
+                data-testid="ask-citation"
+                data-item-id={cite.item_id}
+                disabled={!selectable}
+                title={citationTooltip(cite.content, cite.label) || undefined}
+                onClick={() => {
+                  const payload = evidenceSelection({ item_id: cite.item_id, content: cite.content });
+                  if (payload) onSelect(payload[0], payload[1]);
+                }}
+              >
+                {cite.label}
+              </button>
+            )}
+          </Fragment>
+        ))}
+        {part.bare ? null : ')'}
+      </Fragment>
+    );
+  });
 }
 
 // The date a decision took effect, as the day in the recorded (UTC) timestamp: the same text every time, whoever

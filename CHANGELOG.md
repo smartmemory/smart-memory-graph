@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased - Ask shows a cited record's title, never its raw id (BUG-WEB-ASK-RAW-IDS-1, 2026-12-02)
+
+- fix (user-visible): the Ask answer, its "Why" text, the lead sentence and the notice show each citation as the cited record's short title (a note's first line, a decision's text up to its first clause break), in place of the raw id the server writes (`[dec_...]`, `【dec_...】`, `［...］`, lists, upper case, Unicode hyphens, a long unique prefix, or a bare `dec_`/UUID in the prose). The title opens the record the way its evidence row does (same `evidenceSelection` payload, id in `data-item-id`), and its tooltip holds the record's text. Only a citation that positively names a known record is replaced (fix r1). A server id (`dec_` + 12 hex, a UUID) that names no record the answer carries is shown as a small "source" marker with the id in its tooltip and `data-item-id`, never erased; other brackets (`[1]`, `[sic]`, `[LOAD-02]`) stay as text. Evidence rows show the record's text only in every view (the id column is gone). The server reply is not rewritten: API, SDK and MCP readers keep the ids.
+- fix r1 (review r1 M1, M2): ordinary words that only look like ids (`mem_limit`, `item_count`) and the punctuation around a citation (`Per <title>—the launch moved.`) stay exactly as written; a prose dash no longer joins an id to the next word. Bare citations core accepts resolve like bracketed ones: a unique hex prefix of 8+ characters (`24d92391`) and a whole custom id with Unicode hyphens (`CT‑Q‑0587`), with core's whole-word and ambiguity rules (a prefix two records share names nothing). Back-to-back bracketed citations read as one list. CSS: `.sm-ask-citation-unresolved`.
+- `answerRepeatsDecision` also recognises a record-only answer cited in any of those brackets.
+- New module `src/core/askCitations.js` (`citableRecords`, `citationParts`, `citationLabel`, `citationTooltip`, `withoutCitations`). CSS: `.sm-ask-citation`; `.sm-ask-row-id` removed.
+- test: `tests/askCitations.test.js` (built from a real reply on a throwaway story workspace); `tests/askPanel.test.js` older-server pin updated.
+
 ## Unreleased - Ask shows related decisions and notes one per line (DEMO-1204-ASK-RELATED-LISTS-1, 2026-12-02)
 
 - feat: when an ask answer carries `answer_lead` with `related_decisions` or `related_notes` (hosted, no decision recorded), `AskResult` shows the lead sentence, then a "Related decisions" block and a "Related notes" block, one item per line, each a row that opens its record like an evidence row. Ids address the rows and are never shown as text. An empty list shows no heading. Without the lists (Lite, older servers, every other answer) the plain `answer` is shown as before.
