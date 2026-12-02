@@ -174,10 +174,17 @@ describe('AskResult related lists (DEMO-1204-ASK-RELATED-LISTS-1)', () => {
     const result = normalizeAskResponse(old);
     expect(relatedLists(result)).toBeNull();
     const html = renderToStaticMarkup(createElement(AskResult, { result }));
-    expect(html).toContain(`data-testid="ask-answer">${ANSWER.replace(/"/g, '&quot;')}</p>`);
+    expect(html).toContain('data-testid="ask-answer">No decision is recorded on this. Related decisions:');
     expect(html).not.toContain('ask-related-');
-    // The older-server view is unchanged: evidence rows still show their id, as before.
-    expect(html).toContain('<span class="sm-ask-row-id">203b04f3-1111-2222-3333-444455556666</span>');
+    // BUG-WEB-ASK-RAW-IDS-1: the older-server view shows no id either. Each citation is its record's title (the
+    // record with no text at all keeps its id only in data-item-id), and evidence rows have no id column.
+    const visible = html.replace(/<[^>]*>/g, ' ');
+    expect(visible).not.toMatch(/dec_|[0-9a-f]{8}-[0-9a-f]{4}-/);
+    expect(html).not.toContain('sm-ask-row-id');
+    expect(html).toContain('data-item-id="dec_ca6e932d60f9"');
+    // dec_ced77a8a5a71 is in no list on an older server, so its citation names no known record and is dropped.
+    expect(html.match(/data-testid="ask-citation"/g)).toHaveLength(2);
+    expect(visible).toContain('Visit schedule, protocol section');
   });
 
   it('drops related rows with no id or no text and keeps the plain answer when none are left', () => {

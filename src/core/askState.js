@@ -8,6 +8,8 @@
  * Contract: docs/features/DIST-LITE-9/ask-contract.json
  */
 
+import { citableRecords, withoutCitations } from './askCitations.js';
+
 export const ASK_IDLE = 'idle';
 export const ASK_LOADING = 'loading';
 export const ASK_ANSWERED = 'answered';
@@ -173,12 +175,15 @@ function buildReplaced(row) {
 /**
  * True when the written answer is only the decision's own text (a record-only workspace, `answers.decisions` =
  * `record_only`, answers with the rule and its citation `[decision_id]`): the block already shows it, so the view
- * does not print it a second time as if it were a written answer. Any other answer text stays.
+ * does not print it a second time as if it were a written answer. Any other answer text stays. The citation may come
+ * in any bracket the citation reader knows (BUG-WEB-ASK-RAW-IDS-1: `【id】` too).
  */
 export function answerRepeatsDecision(answer, decision) {
   if (!decision || typeof answer !== 'string') return false;
   const text = answer.trim();
-  return text === decision.content.trim() || text === `${decision.content.trim()} [${decision.decision_id}]`;
+  const content = decision.content.trim();
+  if (text === content || text === `${content} [${decision.decision_id}]`) return true;
+  return text !== '' && withoutCitations(text, citableRecords({ decision })) === content;
 }
 
 /**
