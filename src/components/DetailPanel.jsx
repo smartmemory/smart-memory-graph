@@ -25,8 +25,9 @@ const EDGES_PAGE_SIZE = 10;
  * @param {boolean} [props.enableGrounding=false] - Ground button and Wikipedia picker
  * @param {boolean} [props.enableDecisionTools=false] - decision conflicts and provenance
  * @param {function(string): import('react').ReactNode} [props.renderDecisionAction] - host action next to Show ripple
+ * @param {boolean} [props.presentation=false] - presentation mode (DEMO-FRI-POLISH-1): no delete footer, plain Find conflicts
  */
-export default function DetailPanel({ node, rippleCanvas, edges = [], onClose, onExpand, expanding, onNodeUpdate, onDelete, adapter, onDecisionChainHighlight, onSelectId, onHopReplay, hopReplayState, enableEntityEditing = false, enableGrounding = false, enableDecisionTools = false, renderDecisionAction, daemon = false, decisionUnavailable, readOnlyReason, deleteUnavailable, expandStatus }) {
+export default function DetailPanel({ node, rippleCanvas, edges = [], onClose, onExpand, expanding, onNodeUpdate, onDelete, adapter, onDecisionChainHighlight, onSelectId, onHopReplay, hopReplayState, enableEntityEditing = false, enableGrounding = false, enableDecisionTools = false, presentation = false, renderDecisionAction, daemon = false, decisionUnavailable, readOnlyReason, deleteUnavailable, expandStatus }) {
   const [edgesShown, setEdgesShown] = useState(EDGES_PAGE_SIZE);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -292,6 +293,7 @@ export default function DetailPanel({ node, rippleCanvas, edges = [], onClose, o
             onChainHighlight={onDecisionChainHighlight}
             onSelectId={onSelectId}
             toolsEnabled={enableDecisionTools}
+            quietTools={presentation}
             renderDecisionAction={renderDecisionAction}
           />
         )}
@@ -436,7 +438,7 @@ export default function DetailPanel({ node, rippleCanvas, edges = [], onClose, o
       </div>
 
       {/* Footer — destructive actions */}
-      {(onDelete || deleteUnavailable || readOnlyReason) && (
+      {!presentation && (onDelete || deleteUnavailable || readOnlyReason) && (
         <div className="border-t border-border dark:border-slate-700 p-3 bg-card dark:bg-slate-800 shrink-0">
           {confirmDelete ? (
             <div className="flex items-center gap-2">

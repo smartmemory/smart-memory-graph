@@ -36,6 +36,7 @@ import {
  *   result with no answer text, starts the panel empty.
  * @param {function({question: string, result: Object}|null): void} [props.onAnswerChange] - Fired with the
  *   current answer whenever it changes (null while idle, loading or failed), so a host can persist it.
+ * @param {boolean} [props.presentation=false] - Presentation mode (DEMO-FRI-POLISH-1), passed to AskResult.
  */
 export default function AskPanel({
   adapter,
@@ -45,6 +46,7 @@ export default function AskPanel({
   className = '',
   initialAnswer = null,
   onAnswerChange,
+  presentation = false,
 }) {
   // Read once on mount. A malformed saved answer starts the panel empty instead of crashing it.
   const [restored] = useState(() => normalizeInitialAnswer(initialAnswer));
@@ -122,7 +124,7 @@ export default function AskPanel({
       ) : null}
 
       {state.status === ASK_ANSWERED ? (
-        <AskResult result={state.result} onSelect={onSelect} />
+        <AskResult result={state.result} onSelect={onSelect} presentation={presentation} />
       ) : null}
     </div>
   );

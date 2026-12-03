@@ -208,3 +208,8 @@
 .de-key-ripple { border-top: 2.5px solid var(--de-warning); }
 .de-key-replaces::after, .de-key-would-replace::after, .de-key-ripple::after { content: ''; position: absolute; right: -2px; top: -5px; border: 4px solid transparent; border-left-color: var(--de-teal); }
 .de-key-ripple::after { border-left-color: var(--de-warning); }
+/* DEMO-FRI-POLISH-1, presentation mode (the host adds `de-presentation` through className): "Replace anyway",
+   "Resolve conflict" and Save drawn as plain buttons, and "Discard" as the one filled button. Off = unchanged. */
+.de-view.de-presentation .de-commit .de-primary:not(:disabled),
+.de-view.de-presentation .de-commit .de-caution:not(:disabled) { background: var(--de-card); color: var(--de-muted); border-color: var(--de-border); }
+.de-view.de-presentation .de-commit > .de-actions > button:last-child:not(:disabled) { background: var(--de-teal); color: var(--de-bg); border-color: var(--de-teal); }
