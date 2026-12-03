@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.20
+
+What changes for a user: a presentation mode for demos hides delete buttons and shows relation labels as plain words. "Relations used" under an answer is one closed line for everyone. A decision's start reads "Decision in effect since". Cited records show their title, never a raw id.
+
 ## Unreleased - Presentation mode in the graph package, answer relations collapsed (DEMO-FRI-POLISH-1, 2026-12-03)
 
 - Ask answer: "Relations used" is a closed disclosure with a count, `Relations used (N)`, for everyone; opening it shows the same rows. With `presentation` the relation labels read as words (`CONSOLIDATED_FROM` -> "consolidated from", exported `plainLabel`). `AskPanel` passes `presentation` through.
@@ -15,6 +19,10 @@
 - `answerRepeatsDecision` also recognises a record-only answer cited in any of those brackets.
 - New module `src/core/askCitations.js` (`citableRecords`, `citationParts`, `citationLabel`, `citationTooltip`, `withoutCitations`). CSS: `.sm-ask-citation`; `.sm-ask-row-id` removed.
 - test: `tests/askCitations.test.js` (built from a real reply on a throwaway story workspace); `tests/askPanel.test.js` older-server pin updated.
+
+## 2.0.19
+
+- Released with 2.0.19 or earlier: the blocks below shipped before 2.0.20.
 
 ## Unreleased - Ask shows related decisions and notes one per line (DEMO-1204-ASK-RELATED-LISTS-1, 2026-12-02)
 
