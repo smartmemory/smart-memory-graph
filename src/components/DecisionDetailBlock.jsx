@@ -28,11 +28,12 @@ import {
  * @param {GraphAPIAdapter} [props.adapter] - Optional adapter; required for live conflict / provenance lookup
  * @param {function(string[]|null): void} [props.onChainHighlight] - Apply chain highlight to canvas
  * @param {function(string): void} [props.onSelectId] - Navigate to another node by id
+ * @param {boolean} [props.quietTools=false] - presentation mode: "Find conflicts" drawn as a plain button (DEMO-FRI-POLISH-1)
  * @param {boolean} [props.toolsEnabled=true] - Show "Find conflicts" and "Load provenance" (GraphExplorer passes enableDecisionTools, default off)
  * @param {function(string): import('react').ReactNode} [props.renderDecisionAction] - Host action drawn next to Show ripple
  *   for this decision (called with its id). The package knows nothing about what it does; absent = nothing drawn.
  */
-export default function DecisionDetailBlock({ node, rippleCanvas, adapter, onChainHighlight, onSelectId, toolsEnabled = true, renderDecisionAction, daemon = false, decisionUnavailable = daemon ? 'Unavailable through this daemon' : null }) {
+export default function DecisionDetailBlock({ node, rippleCanvas, adapter, onChainHighlight, onSelectId, toolsEnabled = true, quietTools = false, renderDecisionAction, daemon = false, decisionUnavailable = daemon ? 'Unavailable through this daemon' : null }) {
   const [conflicts, setConflicts] = useState(null);
   const [conflictError, setConflictError] = useState(null);
   const [conflictLoading, setConflictLoading] = useState(false);
@@ -235,7 +236,10 @@ export default function DecisionDetailBlock({ node, rippleCanvas, adapter, onCha
           <button
             onClick={handleLoadConflicts}
             disabled={!!decisionUnavailable || conflictLoading || !adapter?.findDecisionConflicts}
-            className="text-[11px] px-2 py-0.5 rounded bg-red-600/20 text-red-700 dark:text-red-300 border border-red-300 dark:border-red-600/40 hover:bg-red-600/30 disabled:opacity-40"
+            // DEMO-FRI-POLISH-1: presentation mode draws it as a plain button, not an alarm-red one.
+            className={quietTools
+              ? "text-[11px] px-2 py-0.5 rounded border border-border dark:border-slate-600 text-muted-foreground dark:text-slate-300 hover:bg-muted dark:hover:bg-slate-700 disabled:opacity-40"
+              : "text-[11px] px-2 py-0.5 rounded bg-red-600/20 text-red-700 dark:text-red-300 border border-red-300 dark:border-red-600/40 hover:bg-red-600/30 disabled:opacity-40"}
           >
             {decisionUnavailable ? `Find conflicts · ${decisionUnavailable}` : conflictLoading ? 'Checking…' : 'Find conflicts'}
           </button>

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased - Presentation mode in the graph package, answer relations collapsed (DEMO-FRI-POLISH-1, 2026-12-03)
+
+- Ask answer: "Relations used" is a closed disclosure with a count, `Relations used (N)`, for everyone; opening it shows the same rows. With `presentation` the relation labels read as words (`CONSOLIDATED_FROM` -> "consolidated from", exported `plainLabel`). `AskPanel` passes `presentation` through.
+- Ask answer: the decision's date line reads "Decision in effect since" (was "In effect since"), so it is not read as the date the decision is about.
+- `GraphExplorer`/`DetailPanel` take `presentation` (default false): no Delete Node footer, and `DecisionDetailBlock` `quietTools` draws "Find conflicts" as a plain button. Off = unchanged.
+- Effects view: a host class `de-presentation` draws "Replace anyway", "Resolve conflict" and Save as plain buttons and "Discard" as the one filled button (`effects.css`). Off = unchanged.
+- test: `tests/presentationMode.test.js` (new).
+
 ## Unreleased - Ask shows a cited record's title, never its raw id (BUG-WEB-ASK-RAW-IDS-1, 2026-12-02)
 
 - fix (user-visible): the Ask answer, its "Why" text, the lead sentence and the notice show each citation as the cited record's short title (a note's first line, a decision's text up to its first clause break), in place of the raw id the server writes (`[dec_...]`, `【dec_...】`, `［...］`, lists, upper case, Unicode hyphens, a long unique prefix, or a bare `dec_`/UUID in the prose). The title opens the record the way its evidence row does (same `evidenceSelection` payload, id in `data-item-id`), and its tooltip holds the record's text. Only a citation that positively names a known record is replaced (fix r1). A server id (`dec_` + 12 hex, a UUID) that names no record the answer carries is shown as a small "source" marker with the id in its tooltip and `data-item-id`, never erased; other brackets (`[1]`, `[sic]`, `[LOAD-02]`) stay as text. Evidence rows show the record's text only in every view (the id column is gone). The server reply is not rewritten: API, SDK and MCP readers keep the ids.

@@ -59,6 +59,8 @@ import { classifyGraphKey, describeDeletion, isEditableTarget } from '../core/gr
  * @param {boolean} [props.enableGrounding=false] - Detail panel "Ground" (Wikipedia picker). Hidden by default:
  *   Accept does not save anywhere yet.
  * @param {boolean} [props.enableDecisionTools=false] - Decision block "Find conflicts" and "Load provenance".
+ * @param {boolean} [props.presentation=false] - Presentation mode (DEMO-FRI-POLISH-1): the detail panel hides
+ *   "Delete Node" and draws "Find conflicts" as a plain button. Off = unchanged.
  * @param {function(string): import('react').ReactNode} [props.renderDecisionAction] - Host control drawn in the decision
  *   panel next to Show ripple, called with the selected decision's id (live graph only, not a snapshot). Absent = nothing.
  *   Hidden by default (the local Lite server has no routes for them).
@@ -138,6 +140,7 @@ function WorkspaceGraph({
   enableEntityEditing = false,
   enableGrounding = false,
   enableDecisionTools = false,
+  presentation = false,
   renderDecisionAction,
   enableSvgExport = false,
   className = '',
@@ -1093,6 +1096,7 @@ function WorkspaceGraph({
               enableEntityEditing={enableEntityEditing}
               enableGrounding={enableGrounding}
               enableDecisionTools={enableDecisionTools}
+              presentation={presentation}
               renderDecisionAction={!snapshot ? renderDecisionAction : undefined}
             />
           </div>

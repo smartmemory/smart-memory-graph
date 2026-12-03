@@ -21,8 +21,10 @@ import {
  *   `(edgeId, {kind:'relation', relation, sourceId, targetId})` for a relation row.
  *   A relation whose server payload carries no node ids is rendered but not clickable —
  *   a label pair cannot address a graph element.
+ * @param {boolean} [props.presentation=false] - Presentation mode (DEMO-FRI-POLISH-1): relation labels read as plain
+ *   words ("consolidated from", not CONSOLIDATED_FROM). The relations list is collapsed for everyone.
  */
-export default function AskResult({ result, onSelect }) {
+export default function AskResult({ result, onSelect, presentation = false }) {
   if (!result) return null;
   const { answer, reasoning, evidence, relations } = result;
   const decision = result.decision || null;
@@ -90,9 +92,11 @@ export default function AskResult({ result, onSelect }) {
         </section>
       ) : null}
 
+      {/* DEMO-FRI-POLISH-1: the graph relations behind the answer are a technical detail, so they sit closed behind
+          one line; opening it shows the same rows as before. */}
       {relations.length > 0 ? (
-        <section className="sm-ask-section">
-          <h4 className="sm-ask-section-title">Relations used</h4>
+        <details className="sm-ask-section sm-ask-relations" data-testid="ask-relations">
+          <summary className="sm-ask-section-title sm-ask-relations-summary">Relations used ({relations.length})</summary>
           <ul className="sm-ask-list">
             {relations.map((relation) => {
               const edgeId = relationEdgeId(relation);
@@ -115,14 +119,14 @@ export default function AskResult({ result, onSelect }) {
                     }}
                   >
                     <span className="sm-ask-relation-source">{relation.source}</span>
-                    <span className="sm-ask-relation-type">{relation.type}</span>
+                    <span className="sm-ask-relation-type">{presentation ? plainLabel(relation.type) : relation.type}</span>
                     <span className="sm-ask-relation-target">{relation.target}</span>
                   </button>
                 </li>
               );
             })}
           </ul>
-        </section>
+        </details>
       ) : null}
 
       {evidence.length === 0 && relations.length === 0 ? (
@@ -186,6 +190,13 @@ function CitedText({ text, records, onSelect }) {
   });
 }
 
+// An internal relation label as plain words (presentation mode): CONSOLIDATED_FROM -> "consolidated from".
+export function plainLabel(label) {
+  return String(label ?? '').replace(/[_-]+/g, ' ').trim().toLowerCase();
+}
+
+// DEMO-FRI-POLISH-1: the label says the date is the decision's own ("Decision in effect since"), so it is not read as
+// the date the decision is about (a launch date, a cutover).
 // The date a decision took effect, as the day in the recorded (UTC) timestamp: the same text every time, whoever
 // looks and wherever they are. Anything that is not an ISO date is shown as sent.
 function effectiveDay(effectiveAt) {
@@ -226,7 +237,7 @@ function CurrentDecision({ decision, onSelect }) {
       ) : null}
       {decision.effective_at ? (
         <p className="sm-ask-decision-line" data-testid="ask-decision-date">
-          <span className="sm-ask-decision-label">In effect since</span> {effectiveDay(decision.effective_at)}
+          <span className="sm-ask-decision-label">Decision in effect since</span> {effectiveDay(decision.effective_at)}
         </p>
       ) : null}
     </section>
