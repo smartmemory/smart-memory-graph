@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased - Review row says when a replacement chain was cut (DECISION-RIPPLE-ALERT-1 fix r1, 2026-12-06)
+
+- contract (`contracts/decision-effects.json`): `Review` gains optional `chainCut` (`const: true`), present only when the flagged rule's source was replaced more than 64 times, so later changes could not be checked and a review mark cannot settle it. Additive; older readers ignore it.
+
 ## 2.0.20
 
 What changes for a user: a presentation mode for demos hides delete buttons and shows relation labels as plain words. "Relations used" under an answer is one closed line for everyone. A decision's start reads "Decision in effect since". Cited records show their title, never a raw id.

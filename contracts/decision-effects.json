@@ -147,6 +147,10 @@
           "type": "integer",
           "minimum": 1
         },
+        "chainCut": {
+          "const": true,
+          "description": "Present only when the source's replacement chain is longer than the walk's bound (64): later changes could not be checked, so a review mark cannot settle it (DECISION-RIPPLE-ALERT-1 fix r1, review r1 M2)."
+        },
         "state": { "enum": ["preview", "flagged"] },
         "freshness": { "$ref": "#/$defs/Freshness" }
       },
