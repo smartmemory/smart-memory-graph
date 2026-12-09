@@ -26,12 +26,13 @@
 }
 .de-view *, .de-view *::before { box-sizing: border-box; }
 .de-view h2, .de-view h3, .de-view p { margin: 0; }
-.de-view button, .de-view input { font: inherit; }
-.de-view button {
+.de-view button:not([data-host-ui]), .de-view input:not([data-host-ui]) { font: inherit; }
+/* Controls with data-host-ui come from the host's own components (see ui.jsx) and keep the host's styling. */
+.de-view button:not([data-host-ui]) {
   background: var(--de-card); color: var(--de-ink); border: 1px solid var(--de-border);
   border-radius: 6px; padding: 5px 10px; cursor: pointer;
 }
-.de-view button:disabled { color: var(--de-muted); background: var(--de-soft); cursor: default; }
+.de-view button:not([data-host-ui]):disabled { color: var(--de-muted); background: var(--de-soft); cursor: default; }
 .de-view :focus-visible { outline: 3px solid var(--de-focus); outline-offset: -3px; }
 .de-header, .de-time, .de-frame-heading, .de-banner, .de-commit, .de-actions {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 18px;
@@ -163,12 +164,13 @@
 .de-pair small { display: block; margin-bottom: 3px; font-weight: 600; color: var(--de-muted); }
 .de-choices { display: grid; gap: 14px; width: 100%; min-width: 0; }
 .de-choices p { margin: 4px 0; font-size: 13px; color: var(--de-muted); }
-.de-choices input { min-width: 0; width: 100%; background: var(--de-bg); color: var(--de-ink); border: 1px solid var(--de-line); border-radius: 5px; padding: 5px; }
+.de-choices input[data-host-ui] { min-width: 0; width: 100%; }
+.de-choices input:not([data-host-ui]) { min-width: 0; width: 100%; background: var(--de-bg); color: var(--de-ink); border: 1px solid var(--de-line); border-radius: 5px; padding: 5px; }
 .de-scroll { position: relative; overflow: hidden; }
 .de-canvas { position: absolute; inset: 0; height: 100%; touch-action: none; cursor: grab; user-select: none; }
 .de-canvas:active { cursor: grabbing; }
 .de-zoom { position: absolute; top: 10px; left: 12px; z-index: 1; display: flex; gap: 4px; }
-.de-zoom button { min-width: 34px; box-shadow: 0 1px 3px color-mix(in srgb, var(--de-ink) 12%, transparent); }
+.de-zoom button:not([data-host-ui]) { min-width: 34px; box-shadow: 0 1px 3px color-mix(in srgb, var(--de-ink) 12%, transparent); }
 .de-time { display: flex; gap: 12px 24px; padding: 12px 20px 20px; background: var(--de-card); }
 .de-date-label { align-self: flex-start; display: flex; align-items: baseline; gap: 8px; color: var(--de-muted); font-size: 12px; }
 .de-canvas[aria-busy="true"], .de-empty[aria-busy="true"] { opacity: 0.5; }
@@ -185,9 +187,10 @@
 /* UX-EFFECTS-ALL-DECISIONS-VIEW-1: the all-decisions map, the scope toggle, area boxes, a calmer Replace anyway. */
 .de-header-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .de-scope { display: inline-flex; border: 1px solid var(--de-border); border-radius: 8px; overflow: hidden; }
-.de-view .de-scope button { border: 0; border-radius: 0; padding: 6px 12px; background: var(--de-card); }
-.de-view .de-scope button + button { border-left: 1px solid var(--de-border); }
-.de-view .de-scope button[aria-pressed=true] { background: var(--de-teal); color: var(--de-bg); font-weight: 600; }
+.de-scope:has(> [data-host-ui]) { border: 0; border-radius: 0; overflow: visible; gap: 6px; }
+.de-view .de-scope button:not([data-host-ui]) { border: 0; border-radius: 0; padding: 6px 12px; background: var(--de-card); }
+.de-view .de-scope button:not([data-host-ui]) + button { border-left: 1px solid var(--de-border); }
+.de-view .de-scope button:not([data-host-ui])[aria-pressed=true] { background: var(--de-teal); color: var(--de-bg); font-weight: 600; }
 .de-area rect { fill: color-mix(in srgb, var(--de-soft) 60%, transparent); stroke: var(--de-border); stroke-width: 1.2; }
 .de-area-title { fill: var(--de-muted); font: 600 13px system-ui, sans-serif; letter-spacing: .02em;
   paint-order: stroke; stroke: var(--de-bg); stroke-width: 5px; stroke-linejoin: round; }

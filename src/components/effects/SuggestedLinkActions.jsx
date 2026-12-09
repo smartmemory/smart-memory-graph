@@ -1,3 +1,4 @@
+import { Button } from './ui';
 import { useState } from 'react';
 
 export default function SuggestedLinkActions({ source, target, actions }) {
@@ -9,11 +10,11 @@ export default function SuggestedLinkActions({ source, target, actions }) {
   }
   if (choice && apply) return <div>
     <p>{choice === 'confirm' ? 'Saving confirms this dependency.' : 'Saving removes this dependency.'}</p>
-    <button onClick={save}>Save link change</button>
-    <button onClick={() => setChoice(null)}>Discard link change</button>
+    <Button onClick={save}>Save link change</Button>
+    <Button variant="outline" onClick={() => setChoice(null)}>Discard link change</Button>
   </div>;
   return <div className="de-actions">
-    {actions.onConfirmLink && <button onClick={() => setChoice('confirm')}>Confirm</button>}
-    {actions.onRemoveLink && <button onClick={() => setChoice('remove')}>Remove</button>}
+    {actions.onConfirmLink && <Button variant="outline" onClick={() => setChoice('confirm')}>Confirm</Button>}
+    {actions.onRemoveLink && <Button variant="outline" onClick={() => setChoice('remove')}>Remove</Button>}
   </div>;
 }

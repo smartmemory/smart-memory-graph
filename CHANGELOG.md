@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased - Effects screen takes the host's controls (BUG-WEB-EFFECTS-VIEW-DESIGN-LANGUAGE-1, 2026-12-09)
+
+- feat: `DecisionEffects` takes a `components` prop (`Button`, `Input`, `Checkbox`). The Effects screen's buttons, scope toggle, zoom, tick-box and scope text box are drawn by the host's components when given; without it they stay native. Host controls carry `data-host-ui`, which turns the package's button CSS off for them.
+
 ## Unreleased - Review row says when a replacement chain was cut (DECISION-RIPPLE-ALERT-1 fix r1, 2026-12-06)
 
 - contract (`contracts/decision-effects.json`): `Review` gains optional `chainCut` (`const: true`), present only when the flagged rule's source was replaced more than 64 times, so later changes could not be checked and a review mark cannot settle it. Additive; older readers ignore it.
