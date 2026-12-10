@@ -391,6 +391,28 @@
       "additionalProperties": false,
       "description": "Body. The path id is the dependent decision."
     },
+    "DependsOnLink": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/Id" },
+        "suggested": { "type": "boolean", "description": "True while the link is still the evolver's suggestion" }
+      },
+      "required": ["id", "suggested"],
+      "additionalProperties": false
+    },
+    "DependsOnLinks": {
+      "type": "object",
+      "properties": {
+        "decision_id": { "$ref": "#/$defs/Id" },
+        "depends_on": { "type": "array", "items": { "$ref": "#/$defs/Id" } },
+        "depended_on_by": { "type": "array", "items": { "$ref": "#/$defs/Id" } },
+        "depends_on_links": { "type": "array", "items": { "$ref": "#/$defs/DependsOnLink" } },
+        "depended_on_by_links": { "type": "array", "items": { "$ref": "#/$defs/DependsOnLink" } }
+      },
+      "required": ["decision_id", "depends_on", "depended_on_by", "depends_on_links", "depended_on_by_links"],
+      "additionalProperties": false,
+      "description": "GET /memory/decisions/{id}/depends-on (DECISIONS-LINKS-REST-READ-1). Replaced and retracted decisions are included; an id the caller cannot read is left out of both lists."
+    },
     "DependsOnReply": {
       "type": "object",
       "properties": {

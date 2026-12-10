@@ -51,6 +51,13 @@
         "429": "Budget exhausted"
       }
     },
+    "get_depends_on": {
+      "route": "GET /memory/decisions/{id}/depends-on",
+      "reply": "decision-effects.json#/$defs/DependsOnLinks",
+      "errors": {
+        "404": "Unknown or unreadable decision id"
+      }
+    },
     "confirm_depends_on": "POST /memory/decisions/{id}/depends-on/{target_id}/confirm",
     "remove_depends_on": "DELETE /memory/decisions/{id}/depends-on/{target_id}",
     "list_active": "GET /memory/decisions",
@@ -65,6 +72,8 @@
     "pending": "GET /memory/decisions/pending",
     "get": "GET /memory/decisions/{decision_id}",
     "supersede": "POST /memory/decisions/{decision_id}/supersede",
+    "_supersede_body": "BUG-DEC-SUPERSEDE-API-1: domain (optional string) and tags (optional string[]) set the replacement's own domain and tags, as on create; the other fields are unchanged",
+    "_supersede_answer": "BUG-DEC-SUPERSEDE-API-1: a replaced decision answers old_decision_id, new_decision_id, status 'superseded', plus the create answer's id field decision_id (equal to new_decision_id) and the replacement's content, decision_type, confidence, domain, tags, rejected_alternatives, rationale, constraints, decided_by, recommended_by, and new_decision (the same record with its own status 'active'). Held for review (old_decision_id, new_decision_id null, status 'held_for_review', review_id) and scheduled (status 'scheduled', old_item_id, new_item_id, scope_go_lives) answers are unchanged.",
     "retract": "POST /memory/decisions/{decision_id}/retract",
     "reinforce": "POST /memory/decisions/{decision_id}/reinforce",
     "contradict": "POST /memory/decisions/{decision_id}/contradict",
