@@ -11,6 +11,7 @@ import { CommitBar, RulesSlider } from './EffectControls';
 import EffectsLegend, { mapLegendKeys } from './EffectsLegend';
 import { mapCountLabel, mapEffects, mapWindow, visibleReview } from './focusGraph';
 import { unsettledConflicts, useCommit, usePanel, useThemeStyle } from './useEffectsState';
+import { Button, EffectsHeading, HostSlot } from './ui';
 import './effects.css';
 
 const REPLAY_STEP_MS = 900;
@@ -23,8 +24,8 @@ const MAX_FIT = 1.2;
 
 export function ScopeToggle({ scope, onScope }) {
   return <div className="de-scope" role="group" aria-label="Decisions shown">
-    <button type="button" aria-pressed={scope === 'all'} onClick={() => onScope('all')}>All decisions</button>
-    <button type="button" aria-pressed={scope === 'one'} onClick={() => onScope('one')}>One decision</button>
+    <Button type="button" variant={scope === 'all' ? 'default' : 'outline'} aria-pressed={scope === 'all'} onClick={() => onScope('all')}>All decisions</Button>
+    <Button type="button" variant={scope === 'one' ? 'default' : 'outline'} aria-pressed={scope === 'one'} onClick={() => onScope('one')}>One decision</Button>
   </div>;
 }
 
@@ -82,7 +83,7 @@ function useMapDate(map) {
 
 function MapSidebar({ proposal, draft, commit, review, onScope, summary, legend }) {
   return <div className="de-sidebar">
-    {typeof proposal === 'function' ? proposal({ today: summary.date === summary.today }) : proposal}
+    <HostSlot>{typeof proposal === 'function' ? proposal({ today: summary.date === summary.today }) : proposal}</HostSlot>
     {draft && summary.date === summary.today && <CommitBar effects={draft} unsettled={commit.unsettled} review={review}
       busy={commit.busy} onCancel={commit.cancel} onConflict={() => onScope?.('one')}
       onSave={commit.onSave} drops={commit.drops} dropChoices={commit.dropChoices} onReplaceAnyway={commit.replaceAnyway} />}
@@ -106,7 +107,7 @@ function useMapCommit(draft, actions, today, panels) {
   };
 }
 
-export default function DecisionMap({ map, draft, actions = {}, className = '', theme, mode, proposal, toggle, onScope }) {
+export default function DecisionMap({ map, draft, actions = {}, className = '', theme, mode, proposal, toggle, onScope, heading }) {
   const { applyTheme, style } = useThemeStyle(theme, mode);
   const time = useMapDate(map);
   const [showRetired, setShowRetired] = useState(true);
@@ -123,8 +124,8 @@ export default function DecisionMap({ map, draft, actions = {}, className = '', 
     else actions.onFocusDecision?.(id);
   }
   return <section ref={applyTheme} style={style} className={'de-view de-map ' + className} aria-label="All decisions">
-    <header className="de-header"><div><h2>Decision effects</h2>
-      <p>All decisions · {mapCountLabel(map.map, map.data.nodes.length)}{draft && today ? ' · with your draft' : ''}</p></div>
+    <header className="de-header"><EffectsHeading heading={heading}>
+      All decisions · {mapCountLabel(map.map, map.data.nodes.length)}{draft && today ? ' · with your draft' : ''}</EffectsHeading>
       <div className="de-header-tools">{toggle}</div></header>
     <MapSidebar proposal={proposal} draft={draft} commit={commit} review={review} onScope={onScope}
       summary={{ nodes: decisions, links, date: time.date, today: time.today }} legend={mapLegendKeys(map, draft)} />
@@ -139,6 +140,6 @@ export default function DecisionMap({ map, draft, actions = {}, className = '', 
     </div>
     <RulesSlider first={time.first} loadingRange={false} today={time.today} drawnDate={time.date} pending={false}
       date={time.date} showRetired={showRetired} marks={map.data.nodes} retiredLabel="Show replaced" onDate={time.choose} onRetired={setShowRetired}
-      extra={<button type="button" onClick={time.playing ? time.stop : time.replay}>{time.playing ? 'Stop' : 'Replay'}</button>} />
+      extra={<Button type="button" variant="outline" onClick={time.playing ? time.stop : time.replay}>{time.playing ? 'Stop' : 'Replay'}</Button>} />
   </section>;
 }

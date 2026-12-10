@@ -126,4 +126,8 @@ export interface DecisionEffectsScopeProps {
   scope?: 'all' | 'one'
   map?: DecisionMapSnapshot
   onScope?: (scope: 'all' | 'one') => void
+  /** The host's own controls (BUG-WEB-EFFECTS-VIEW-DESIGN-LANGUAGE-1). Button gets variant: default|outline|ghost|destructive and size. */
+  components?: { Button?: unknown; Input?: unknown; Checkbox?: unknown }
+  /** Card heading, default 'Decision effects'. null when the host page already shows that title: the summary line becomes the heading. */
+  heading?: string | null
 }

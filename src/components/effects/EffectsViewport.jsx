@@ -1,3 +1,4 @@
+import { Button } from './ui';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 
 const centered = { zoom: 1, x: 0, y: 0 };
@@ -66,9 +67,9 @@ export default function EffectsViewport({ loading, width, height, children, maxF
   const box = [(width - w) / 2 - camera.x / scale, (height - h) / 2 - camera.y / scale, w, h];
   return <div className="de-scroll" role="region" aria-label="Scrollable decision graph">
     <div className="de-zoom" role="group" aria-label="Graph zoom">
-      <button aria-label="Zoom in" onClick={() => zoomAt(1.25)}>+</button>
-      <button aria-label="Zoom out" onClick={() => zoomAt(1 / 1.25)}>−</button>
-      <button onClick={fit}>Fit</button>
+      <Button variant="outline" size="sm" aria-label="Zoom in" onClick={() => zoomAt(1.25)}>+</Button>
+      <Button variant="outline" size="sm" aria-label="Zoom out" onClick={() => zoomAt(1 / 1.25)}>−</Button>
+      <Button variant="outline" size="sm" onClick={fit}>Fit</Button>
     </div>
     <svg aria-busy={loading} ref={element} className="de-canvas" role="group" aria-label="Decision graph"
       viewBox={box.join(' ')} {...drag}>{children}</svg>

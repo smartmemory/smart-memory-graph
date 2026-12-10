@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { Button, Checkbox, Input } from './ui';
 import { formatDate, FreshnessChip, nodeState, reviewLabel } from './EffectsCanvas';
 
 const dayMs = 86400000;
@@ -57,8 +58,8 @@ export function RulesSlider({ first, loadingRange, today, drawnDate, pending, da
         <span key={tick.position} style={{ left: tick.position + '%' }}>{tick.label}</span>)}</div>
     </div>
     {extra}
-    <button onClick={() => onDate(today)} disabled={date === today}>Today</button>
-    <label><input type="checkbox" checked={showRetired} onChange={e => onRetired(e.target.checked)} /> {retiredLabel}</label>
+    <Button variant="outline" onClick={() => onDate(today)} disabled={date === today}>Today</Button>
+    <label><Checkbox checked={showRetired} onChange={e => onRetired(e.target.checked)} /> {retiredLabel}</label>
   </div>;
 }
 
@@ -73,13 +74,13 @@ export function ConflictCard({ focus, partner, conflict, proposed, choice, onRes
     </div>
     <p><b>Why they clash:</b> {conflict.why}</p><FreshnessChip result={conflict.freshness} />
     {onResolve && <fieldset className="de-choices" disabled={busy}>
-      <div><button onClick={() => onResolve({ choice: 'replace' })}>Replace the old rule</button>
+      <div><Button variant="outline" onClick={() => onResolve({ choice: 'replace' })}>Replace the old rule</Button>
         <p>When the new decision takes effect, the old rule is retired.</p></div>
-      <div><button disabled={!scope.trim()} onClick={() => onResolve({ choice: 'scoped', scope: scope.trim() })}>Keep both with a scope</button>
+      <div><Button variant="outline" disabled={!scope.trim()} onClick={() => onResolve({ choice: 'scoped', scope: scope.trim() })}>Keep both with a scope</Button>
         <p>Both rules stay in force. The new decision applies only within the scope you enter.</p>
-        <label>Scope <input value={scope} placeholder="Where does the new decision apply?"
+        <label>Scope <Input value={scope} placeholder="Where does the new decision apply?"
           onChange={e => setScope(e.target.value)} /></label></div>
-      <div><button onClick={onCancel} disabled={!onCancel}>Cancel</button>
+      <div><Button variant="ghost" onClick={onCancel} disabled={!onCancel}>Cancel</Button>
         <p>Discard this proposal and return to the standing decision.</p></div>
     </fieldset>}
     {!onResolve && choice && <p>{choice.choice === 'scoped' || choice.choice === 'keep_both_scoped' ? 'Scoped: ' + choice.scope : 'Replaced'}</p>}
@@ -124,7 +125,7 @@ export function DecisionCard({ node, data, effects, date, choices, onWhy, onSele
     {rejected.length > 0 && <div><h4>Options rejected</h4><ul>{rejected.map((label, index) => <li key={index}>{label}</li>)}</ul></div>}
     {lists.map(([key, items]) => <div key={key}><h4>{key}</h4><RelatedLinks items={items} onSelect={onSelect} /></div>)}
     {state.review && <FreshnessChip result={state.review.freshness} />}
-    {onWhy && <button onClick={onWhy}>Why?</button>}
+    {onWhy && <Button variant="outline" onClick={onWhy}>Why?</Button>}
   </section>;
 }
 
@@ -132,8 +133,8 @@ export function DropCard({ drop, label, chosen, onReplace, onCancel, busy }) {
   return <section className="de-detail de-drop-card" aria-label="Requirement dropped">
     <p><b>Replaces {label}.</b> Drops: {drop.dropped}</p>
     {chosen ? <p>Replacing anyway.</p> : <div className="de-actions">
-      {onReplace && <button className="de-caution" disabled={busy} onClick={() => onReplace(drop.id)}>Replace anyway</button>}
-      <button disabled={busy || !onCancel} onClick={onCancel}>Cancel</button>
+      {onReplace && <Button variant="destructive" className="de-caution" disabled={busy} onClick={() => onReplace(drop.id)}>Replace anyway</Button>}
+      <Button variant="ghost" disabled={busy || !onCancel} onClick={onCancel}>Cancel</Button>
     </div>}
   </section>;
 }
@@ -198,11 +199,11 @@ export function CommitBar({ effects, unsettled, review, onConflict, onSave, onCa
       onReplace={onSave && canSave ? onReplaceAnyway : null} onCancel={onCancel} busy={busy} />)}
     <p>{nextStep(effects, own, review, onSave, canSave, dropsOpen)}</p>
     <div className="de-actions">
-      {own.length > 0 && <button className="de-primary" disabled={busy}
-        onClick={() => onConflict(own[0].id)}>Resolve conflict</button>}
-      {onSave && <button className={conflicts ? '' : 'de-primary'} disabled={busy || !!conflicts || !canSave || !!dropsOpen} onClick={onSave}>
-        {effects.policy === 'propose' ? 'Send for review' : 'Save decision'}</button>}
-      <button onClick={onCancel} disabled={busy || !onCancel}>Discard</button>
+      {own.length > 0 && <Button className="de-primary" disabled={busy}
+        onClick={() => onConflict(own[0].id)}>Resolve conflict</Button>}
+      {onSave && <Button variant={conflicts ? 'outline' : 'default'} className={conflicts ? '' : 'de-primary'} disabled={busy || !!conflicts || !canSave || !!dropsOpen} onClick={onSave}>
+        {effects.policy === 'propose' ? 'Send for review' : 'Save decision'}</Button>}
+      <Button variant="outline" onClick={onCancel} disabled={busy || !onCancel}>Discard</Button>
     </div>
   </footer>;
 }

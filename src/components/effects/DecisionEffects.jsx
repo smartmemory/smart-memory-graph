@@ -7,6 +7,7 @@ import { focusWindow, graphLinks, visibleReview } from './focusGraph';
 import SuggestedLinkActions from './SuggestedLinkActions';
 import EffectsLegend from './EffectsLegend';
 import useRulesHistory from './useRulesHistory';
+import { Button, EffectsHeading, EffectsUiProvider, HostSlot } from './ui';
 import './effects.css';
 
 
@@ -51,7 +52,7 @@ function DetailDrawer({ data, effects, actions, model }) {
   return <aside className="de-aside" aria-label="Graph detail" ref={el => {
       if (el && !el.contains(document.activeElement) && document.activeElement === opener.current) el.focus();
     }} tabIndex={-1}>
-      <button className="de-close" aria-label="Close detail" onClick={closePanel}>×</button>
+      <Button variant="ghost" size="sm" className="de-close" aria-label="Close detail" onClick={closePanel}>×</Button>
       {panel.kind === 'node' && selected && <DecisionCard node={selected} data={data} effects={effects} date={date}
         choices={choices} onSelect={id => model.setPanel({ kind: 'node', id })} onWhy={canShowPath ? () => { setPath(selectedPath); closePanel(); } : null} />}
       {suggestions.length > 0 && <section className="de-detail" aria-label="Suggested links"><h3>Suggested links</h3>
@@ -112,7 +113,7 @@ function EffectsFrame({ model, data, effects, actions, loading }) {
       {!!path.length && <div className="de-banner">Why this decision · {path.length - 1} {path.length === 2 ? 'link' : 'links'}
         {links.filter(link => link.kind === 'why' && link.freshness).map(link =>
           <span key={link.source + ':' + link.target}>Step {path.indexOf(link.target) + 1} <FreshnessChip result={link.freshness} /></span>)}
-        <button onClick={() => setPath([])}>Clear path</button></div>}
+        <Button variant="outline" size="sm" onClick={() => setPath([])}>Clear path</Button></div>}
       <EffectsCanvas loading={loading} nodes={nodes} links={links} effects={effects} date={date} path={path} choices={choices}
         extras={extras} onSuggestion={link => openPanel('link', link.id)} onSelect={id => openPanel('node', id)} onConflict={id => openPanel('conflict', id)} />
 
@@ -124,7 +125,7 @@ function Sidebar({ model, effects, actions, proposal }) {
   const { today, review, openPanel, byId, error, draft, unsettled, busy, cancel, policyKnown, commit, choices,
     drops, dropChoices, replaceAnyway } = model;
   return <div className="de-sidebar">
-    {typeof proposal === 'function' ? proposal({ today }) : proposal}
+    <HostSlot>{typeof proposal === 'function' ? proposal({ today }) : proposal}</HostSlot>
     {today && effects.phase === 'standing' && !!review.length && <section className="de-review-list"><h3>Needs review</h3>
       <ul>{review.map(r => <li key={r.id}><button onClick={() => openPanel('node', r.id)} disabled={!byId.has(r.id)}>
         R{r.hop} · {byId.get(r.id)?.label || r.id}</button></li>)}</ul></section>}
@@ -136,7 +137,7 @@ function Sidebar({ model, effects, actions, proposal }) {
   </div>;
 }
 
-function OneDecision({ data: initialData, effects: initialEffects, actions = {}, className = '', theme, mode, proposal, toggle }) {
+function OneDecision({ data: initialData, effects: initialEffects, actions = {}, className = '', theme, mode, proposal, toggle, heading }) {
   const { applyTheme, style } = useThemeStyle(theme, mode);
   const history = useRulesHistory(initialData, initialEffects, actions.onReadHistory, actions.onHistoryWarning);
   const { data, effects, selection } = history;
@@ -149,7 +150,7 @@ function OneDecision({ data: initialData, effects: initialEffects, actions = {},
       else setPath([]);
     }
   }}>
-    <header className="de-header"><div><h2>Decision effects</h2>{(today || nodes.some(n => n.id === focus.id)) && <p>{focus.label}</p>}</div>
+    <header className="de-header"><EffectsHeading heading={heading}>{(today || nodes.some(n => n.id === focus.id)) && focus.label}</EffectsHeading>
       <div className="de-header-tools">{today && <FreshnessChip result={effects.freshness} />}{toggle}</div></header>
     <Sidebar model={model} effects={effects} actions={actions} proposal={proposal} />
     <EffectsFrame loading={Boolean(history.pending)} model={model} effects={effects} data={data} actions={actions} />
@@ -161,7 +162,11 @@ function OneDecision({ data: initialData, effects: initialEffects, actions = {},
 
 /** ``scope`` 'all' with a ``map`` draws every decision of the workspace (UX-EFFECTS-ALL-DECISIONS-VIEW-1); 'one' is
  *  the single-decision view. ``onScope`` adds the All decisions / One decision toggle, the way back to All. */
-export default function DecisionEffects({ scope = 'one', map, onScope, ...props }) {
+export default function DecisionEffects({ components, ...props }) {
+  return <EffectsUiProvider components={components}><EffectsScope {...props} /></EffectsUiProvider>;
+}
+
+function EffectsScope({ scope = 'one', map, onScope, ...props }) {
   const toggle = onScope ? <ScopeToggle scope={scope} onScope={onScope} /> : null;
   if (scope === 'all' && map) {
     const draft = props.effects && props.effects.phase !== 'standing' ? props.effects : null;
