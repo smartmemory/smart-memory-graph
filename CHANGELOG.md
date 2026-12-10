@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased - Contract: supersede takes tags and domain, and a decision's links can be read (BUG-DEC-SUPERSEDE-API-1, 2026-12-11)
+
+- contract: `contracts/decisions.json` notes the supersede body's `domain` and `tags` and the answer's create-shaped fields (`decision_id`, the replacement's fields, `new_decision`); new route `get_depends_on` (`GET /memory/decisions/{id}/depends-on`). `contracts/decision-effects.json` adds `DependsOnLink` and `DependsOnLinks`. Additive; no package code changes.
+
 ## Unreleased - The graph says when a read failed (BACKLOG-SCREENS-GRAPH-SILENT-FAIL-1, 2026-12-10)
 
 - fix (user-visible): when the full-graph read fails and the viewer draws the list fallback (or the bulk edge read fails), the canvas shows "Some links could not be loaded." with Retry. A Retry (or Refresh) that fails over a shown graph says "The graph could not be refreshed." and keeps the graph. `useGraphData` returns `degraded` (string or null); a whole read clears it. Background ticks stay quiet.
