@@ -29,3 +29,15 @@ function host(name) {
 export const Button = host('Button');
 export const Input = host('Input');
 export const Checkbox = host('Checkbox');
+
+/** Content the host drew itself (the `proposal` slot): the package's own control CSS skips everything inside it. */
+export function HostSlot({ children }) {
+  return children ? <div className="de-host-slot">{children}</div> : null;
+}
+
+/** Card heading. A host page that already shows "Decision effects" as its page title passes `heading={null}`;
+ *  the summary line then becomes the card title. */
+export function EffectsHeading({ heading = 'Decision effects', children }) {
+  if (heading) return <div><h2>{heading}</h2>{children && <p>{children}</p>}</div>;
+  return <div>{children && <h2>{children}</h2>}</div>;
+}

@@ -7,7 +7,7 @@ import { focusWindow, graphLinks, visibleReview } from './focusGraph';
 import SuggestedLinkActions from './SuggestedLinkActions';
 import EffectsLegend from './EffectsLegend';
 import useRulesHistory from './useRulesHistory';
-import { Button, EffectsUiProvider } from './ui';
+import { Button, EffectsHeading, EffectsUiProvider, HostSlot } from './ui';
 import './effects.css';
 
 
@@ -125,7 +125,7 @@ function Sidebar({ model, effects, actions, proposal }) {
   const { today, review, openPanel, byId, error, draft, unsettled, busy, cancel, policyKnown, commit, choices,
     drops, dropChoices, replaceAnyway } = model;
   return <div className="de-sidebar">
-    {typeof proposal === 'function' ? proposal({ today }) : proposal}
+    <HostSlot>{typeof proposal === 'function' ? proposal({ today }) : proposal}</HostSlot>
     {today && effects.phase === 'standing' && !!review.length && <section className="de-review-list"><h3>Needs review</h3>
       <ul>{review.map(r => <li key={r.id}><button onClick={() => openPanel('node', r.id)} disabled={!byId.has(r.id)}>
         R{r.hop} · {byId.get(r.id)?.label || r.id}</button></li>)}</ul></section>}
@@ -137,7 +137,7 @@ function Sidebar({ model, effects, actions, proposal }) {
   </div>;
 }
 
-function OneDecision({ data: initialData, effects: initialEffects, actions = {}, className = '', theme, mode, proposal, toggle }) {
+function OneDecision({ data: initialData, effects: initialEffects, actions = {}, className = '', theme, mode, proposal, toggle, heading }) {
   const { applyTheme, style } = useThemeStyle(theme, mode);
   const history = useRulesHistory(initialData, initialEffects, actions.onReadHistory, actions.onHistoryWarning);
   const { data, effects, selection } = history;
@@ -150,7 +150,7 @@ function OneDecision({ data: initialData, effects: initialEffects, actions = {},
       else setPath([]);
     }
   }}>
-    <header className="de-header"><div><h2>Decision effects</h2>{(today || nodes.some(n => n.id === focus.id)) && <p>{focus.label}</p>}</div>
+    <header className="de-header"><EffectsHeading heading={heading}>{(today || nodes.some(n => n.id === focus.id)) && focus.label}</EffectsHeading>
       <div className="de-header-tools">{today && <FreshnessChip result={effects.freshness} />}{toggle}</div></header>
     <Sidebar model={model} effects={effects} actions={actions} proposal={proposal} />
     <EffectsFrame loading={Boolean(history.pending)} model={model} effects={effects} data={data} actions={actions} />
