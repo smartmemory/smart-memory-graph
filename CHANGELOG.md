@@ -2,6 +2,7 @@
 
 ## Unreleased - Effects screen takes the host's controls (BUG-WEB-EFFECTS-VIEW-DESIGN-LANGUAGE-1, 2026-12-09)
 
+- fix (round 2): the Effects screen follows the host's type, spacing and layout, not only its controls. `effects.css` reads the host's tokens (`--sm-card-pad`, `--sm-stack-gap`, `--radius`, inherited font) for card radius and shadow, panel padding, heading and text sizes, badges, node cards (title 14/600, meta 11/400, padding .5rem .75rem; the node rule is now `button.de-node`, so it beats the generic button rule it used to lose to) and the side panel (24rem, card padding). New `heading` prop (`null` drops the package's own title so the host page title stands alone). The host's proposal slot is wrapped in `.de-host-slot`, so package button CSS no longer restyles the host's draft-box buttons. Primary teal and link styling apply only to native controls.
 - feat: `DecisionEffects` takes a `components` prop (`Button`, `Input`, `Checkbox`). The Effects screen's buttons, scope toggle, zoom, tick-box and scope text box are drawn by the host's components when given; without it they stay native. Host controls carry `data-host-ui`, which turns the package's button CSS off for them.
 
 ## Unreleased - Review row says when a replacement chain was cut (DECISION-RIPPLE-ALERT-1 fix r1, 2026-12-06)
