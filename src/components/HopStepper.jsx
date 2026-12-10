@@ -10,12 +10,13 @@ function moreText(more, limit) {
   if (more === 'checking') return 'checking for more…';
   if (more === 'none') return 'nothing further';
   if (more === 'tooMany') return `more than ${limit} nodes at this step, expand one of them`;
-  if (more === 'error') return 'could not load the next step';
+  if (more === 'partial') return 'some neighbours could not be loaded';
+  if (more === 'error') return 'some neighbours could not be loaded';
   return null;
 }
 
 export default function HopStepper({ multiHop }) {
-  const { replayState, step, nextHop, prevHop, showAll, HOP_COLORS, fetchFrontierLimit } = multiHop;
+  const { replayState, step, nextHop, prevHop, retryMore, showAll, HOP_COLORS, fetchFrontierLimit } = multiHop;
   if (replayState !== 'stepping' || !step) return null;
   const more = moreText(step.more, fetchFrontierLimit);
   const color = HOP_COLORS[step.active % HOP_COLORS.length];
@@ -35,7 +36,10 @@ export default function HopStepper({ multiHop }) {
         <span className="text-xs opacity-80">{added}{step.capped ? ' (capped)' : ''}</span>
       </span>
       {more && <span className="text-xs opacity-80">{more}</span>}
-      <button type="button" onClick={nextHop} disabled={step.active >= step.total && step.more !== 'available'} className={BTN}>Next hop</button>
+      {(step.more === 'partial' || step.more === 'error') && retryMore && (
+        <button type="button" onClick={retryMore} className={BTN}>Retry</button>
+      )}
+      <button type="button" onClick={nextHop} disabled={step.active >= step.total && step.more !== 'available' && step.more !== 'partial'} className={BTN}>Next hop</button>
       <button type="button" onClick={showAll} className={`${BTN} font-medium`}>Show all</button>
     </div>
   );
