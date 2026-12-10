@@ -995,6 +995,12 @@ function WorkspaceGraph({
       onMouseDown={handleRootMouseDown}
       className={`flex min-w-0 flex-col bg-background dark:bg-slate-900 overflow-hidden outline-none ${className || 'h-full w-full'}`}
     >
+      {adapter && internalData.degraded && !loading && (
+        <div role="status" className="absolute top-2 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 px-3 py-1 text-xs rounded bg-amber-100 dark:bg-amber-900/90 text-amber-800 dark:text-amber-100 border border-amber-300 dark:border-amber-700">
+          <span>{internalData.degraded}</span>
+          <button type="button" onClick={refresh} className="underline font-medium">Retry</button>
+        </div>
+      )}
       {stream.error && (
         <div role="alert" className="px-4 py-2 text-sm text-red-700 dark:text-red-300 bg-red-100 dark:bg-red-950">
           Event stream unavailable: {stream.error}

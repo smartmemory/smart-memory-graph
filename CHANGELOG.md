@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - The graph says when a read failed (BACKLOG-SCREENS-GRAPH-SILENT-FAIL-1, 2026-12-10)
+
+- fix (user-visible): when the full-graph read fails and the viewer draws the list fallback (or the bulk edge read fails), the canvas shows "Some links could not be loaded." with Retry. A Retry (or Refresh) that fails over a shown graph says "The graph could not be refreshed." and keeps the graph. `useGraphData` returns `degraded` (string or null); a whole read clears it. Background ticks stay quiet.
+- fix (user-visible): in the hop stepper one failed neighbour fetch no longer ends in "nothing further". Each frontier id counts as fetched only after its own fetch succeeds (`Promise.allSettled`); successful rows are kept, the failed ids stay in the frontier, and the stepper says "some neighbours could not be loaded" with a Retry (`retryMore`, user-driven). Next hop stays available for the rows that did load.
+- test: `src/hooks/graphSilentFail.test.js` (new).
+
 ## Unreleased - Effects screen takes the host's controls (BUG-WEB-EFFECTS-VIEW-DESIGN-LANGUAGE-1, 2026-12-09)
 
 - fix (round 2): the Effects screen follows the host's type, spacing and layout, not only its controls. `effects.css` reads the host's tokens (`--sm-card-pad`, `--sm-stack-gap`, `--radius`, inherited font) for card radius and shadow, panel padding, heading and text sizes, badges, node cards (title 14/600, meta 11/400, padding .5rem .75rem; the node rule is now `button.de-node`, so it beats the generic button rule it used to lose to) and the side panel (24rem, card padding). New `heading` prop (`null` drops the package's own title so the host page title stands alone). The host's proposal slot is wrapped in `.de-host-slot`, so package button CSS no longer restyles the host's draft-box buttons. Primary teal and link styling apply only to native controls.

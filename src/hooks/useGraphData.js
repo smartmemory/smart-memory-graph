@@ -31,12 +31,18 @@ import { useRefreshScheduler } from './useRefreshScheduler';
 /** A reconnect within this long of the last successful load does not refetch (one host refresh tick, 30 s). */
 export const GRAPH_FRESH_MS = 30000;
 
+/** Shown on the canvas while the graph on screen came from the list fallback or a partial link read. */
+export const DEGRADED_LINKS = 'Some links could not be loaded.';
+export const DEGRADED_REFRESH = 'The graph could not be refreshed.';
+
 export function useGraphData(adapter, { refreshSignal, active = true } = {}) {
   const [nodes, setNodes] = useState([]);
   const [edges, setEdges] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [stats, setStats] = useState({ nodes: 0, edges: 0, types: {} });
+  // BACKLOG-SCREENS-GRAPH-SILENT-FAIL-1: a message while what is drawn is a fallback or partial read (null when whole).
+  const [degraded, setDegraded] = useState(null);
   // Latest-request guard: a slow earlier fetch must not overwrite a newer one.
   const seqRef = useRef(0);
   const lastDataRef = useRef(null);
@@ -68,6 +74,7 @@ export function useGraphData(adapter, { refreshSignal, active = true } = {}) {
       setStats(nextStats);
     };
     let rawForThisFetch = null;
+    let degradedNote = null;
     try {
       let graphNodes, graphEdges;
       try {
@@ -94,6 +101,7 @@ export function useGraphData(adapter, { refreshSignal, active = true } = {}) {
         // Same for any read over a shown graph (refresh(), Refresh button): never swap a full graph for the list.
         if (background || shownRef.current) throw fullGraphErr;
         console.warn('[useGraphData] getFullGraph failed, falling back to listMemories:', fullGraphErr?.message || fullGraphErr);
+        degradedNote = DEGRADED_LINKS;
         // Fallback: use memory list + edge bulk
         const memoriesRes = await adapter.listMemories(2000);
         const rawMemories = memoriesRes?.items || memoriesRes?.memories || memoriesRes || [];
@@ -120,6 +128,7 @@ export function useGraphData(adapter, { refreshSignal, active = true } = {}) {
           }
         } catch (bulkErr) {
           console.warn('[useGraphData] getEdgesBulk failed, falling back to individual getLinks:', bulkErr?.message || bulkErr);
+          degradedNote = DEGRADED_LINKS;
           const results = await Promise.allSettled(
             memories.slice(0, 100).map((m) => {
               const id = m.item_id || m.id;
@@ -177,11 +186,14 @@ export function useGraphData(adapter, { refreshSignal, active = true } = {}) {
       lastRawRef.current = rawForThisFetch;
       loadedAtRef.current = Date.now();
       setError(null); // a background success also clears an earlier failed load
+      setDegraded(degradedNote); // a whole read clears the notice; a fallback read sets it
       publish(coalescedNodes, coalescedEdges, { nodes: coalescedNodes.length, edges: coalescedEdges.length, types: typeCounts });
     } catch (err) {
       if (!isCurrent()) return;
       if (background || shownRef.current) {
         console.warn(background ? '[useGraphData] background refresh failed, keeping the current graph:' : '[useGraphData] refresh failed over a shown graph, keeping it:', err?.message || err);
+        // A user-started read that failed over a shown graph says so (a background tick stays quiet: the next one retries).
+        if (!background) setDegraded((prev) => prev || DEGRADED_REFRESH);
       } else {
         setError(err.message);
       }
@@ -233,5 +245,5 @@ export function useGraphData(adapter, { refreshSignal, active = true } = {}) {
     return true;
   }, [refreshScheduler]);
 
-  return { nodes, edges, loading, error, stats, refresh, refreshIfStale, incrementStats };
+  return { nodes, edges, loading, error, degraded, stats, refresh, refreshIfStale, incrementStats };
 }

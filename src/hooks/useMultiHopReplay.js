@@ -348,20 +348,30 @@ export function useMultiHopReplay({ cytoscape, fetchNeighbors = null, addNeighbo
     if (frontier.length > FETCH_FRONTIER_LIMIT) { setMore('tooMany'); return; }
     const generation = generationRef.current;
     setMore('checking');
-    frontier.forEach((id) => explore.fetched.add(id));
-    try {
-      const results = await Promise.all(frontier.map(async (id) => [id, await fetchNeighbors(id)]));
-      if (generation !== generationRef.current) return;
-      for (const [id, rows] of results) if (rows.length) explore.pending.set(id, rows);
-      setMore(pendingNewIds().length ? 'available' : 'none');
-    } catch {
-      if (generation === generationRef.current) setMore('error');
+    // An id counts as fetched only after its own fetch succeeded: a failed one stays in the frontier for a retry.
+    const settled = await Promise.allSettled(frontier.map(async (id) => [id, await fetchNeighbors(id)]));
+    if (generation !== generationRef.current) return;
+    let failed = 0;
+    for (const res of settled) {
+      if (res.status !== 'fulfilled') { failed++; continue; }
+      const [id, rows] = res.value;
+      explore.fetched.add(id);
+      if (rows.length) explore.pending.set(id, rows);
     }
+    if (failed) console.warn(`[useMultiHopReplay] ${failed} of ${frontier.length} neighbour fetches failed`);
+    const found = pendingNewIds().length > 0;
+    stepRef.current = { ...stepRef.current, failed };
+    setMore(failed ? (found ? 'partial' : 'error') : (found ? 'available' : 'none'));
   }, [fetchNeighbors, addNeighbors, setMore, pendingNewIds]);
 
   useEffect(() => {
     if (step?.more === 'idle') probeMore();
   }, [step, probeMore]);
+
+  /** Ask again for the frontier ids whose fetch failed (user-driven, never automatic). */
+  const retryMore = useCallback(() => {
+    if (stepRef.current && (stepRef.current.more === 'error' || stepRef.current.more === 'partial')) setMore('idle');
+  }, [setMore]);
 
   /** Put the held rows on the canvas as the next hop and show it. */
   const revealFetched = useCallback(() => {
@@ -386,7 +396,7 @@ export function useMultiHopReplay({ cytoscape, fetchNeighbors = null, addNeighbo
       unhideFrames(cy, [stepFramesRef.current[s.active + 1]], revealRef?.current);
       revealFrame(cy, stepFramesRef.current[s.active + 1], revealedRef.current);
       applyStep(stepFramesRef.current, s.active + 1, s.capped, false);
-    } else if (s.more === 'available') {
+    } else if (s.more === 'available' || s.more === 'partial') {
       revealFetched();
     }
   }, [cytoscape, applyStep, revealFetched]);
@@ -550,6 +560,7 @@ export function useMultiHopReplay({ cytoscape, fetchNeighbors = null, addNeighbo
     fetchFrontierLimit: FETCH_FRONTIER_LIMIT,
     nextHop,
     prevHop,
+    retryMore,
     showAll: stopReplay,
     startRetrievalReplay,
     stopReplay,
