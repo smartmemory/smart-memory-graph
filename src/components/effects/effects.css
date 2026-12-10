@@ -118,14 +118,16 @@
 .de-status[data-status=review] { color: var(--de-warning); border-color: var(--de-warning); }
 .de-status[data-status=conflict] { color: var(--de-danger); border-color: var(--de-danger); }
 .de-related { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
-.de-view .de-related button { color: var(--de-teal); text-decoration: underline; border-color: transparent; background: none; padding: 2px 4px; text-align: left; }
+.de-view .de-related button { color: var(--de-ink); text-decoration: none; text-underline-offset: 2px; border-color: transparent; background: none; padding: 2px 4px; text-align: left; }
+.de-view .de-related button:hover { text-decoration: underline; }
 .de-pair { display: flex; flex-wrap: wrap; gap: 12px; }
 .de-pair strong { flex: 1 1 180px; border-left: 3px solid var(--de-danger); padding-left: 8px; }
 .de-detail fieldset { padding: 0; margin: 0; border: 0; }
 .de-detail fieldset label { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
 .de-commit { border-top: 1px solid var(--de-border); background: var(--de-soft); }
 .de-actions { justify-content: flex-start; gap: 6px; }
-.de-view .de-primary:not(:disabled) { background: var(--de-teal); color: var(--de-bg); }
+/* Native controls only: a host button with de-primary is already the host's filled primary button. */
+.de-view .de-primary:not(:disabled, [data-host-ui]) { background: var(--de-teal); color: var(--de-bg); }
 @media (prefers-reduced-motion: no-preference) {
   .de-node[data-review] { animation: de-ripple .3s backwards; animation-delay: calc(var(--hop) * .15s); }
   @keyframes de-ripple { from { border-color: var(--de-line); background: var(--de-card); } }
