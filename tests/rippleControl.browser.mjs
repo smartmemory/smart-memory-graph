@@ -76,10 +76,10 @@ async function checkColors(page) {
 }
 
 // Load the real explorer in an intercepted local document with storage and a canvas.
-async function mount(page) {
+async function mount(page, query = '') {
   const { outputFiles } = await build({ entryPoints: [path.join(import.meta.dirname, 'fixtures/rippleHost.jsx')],
     bundle: true, jsx: 'automatic', outdir: 'out', write: false, define: { 'process.env.NODE_ENV': '"production"' } });
-  await page.goto('http://ripple.test/');
+  await page.goto('http://ripple.test/' + query);
   await page.addStyleTag({ content: style });
   for (const file of outputFiles) {
     if (file.path.endsWith('.js')) await page.addScriptTag({ content: file.text });
@@ -126,3 +126,58 @@ async function until(predicate) {
   while (!predicate() && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 10));
   assert.ok(predicate(), 'expected an effects request');
 }
+
+test('clinical presentation identifies the full active rule and paints three visible decisions', async t => {
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH || undefined });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  page.setDefaultTimeout(5000);
+  const weekly = 'Liver function tests are drawn every week from week 1 to week 8 and at week 12';
+  const nodes = [
+    { ...decision(focus), label: weekly.slice(0, 40), content: weekly },
+    { ...decision(previous), label: 'Liver function tests at weeks 2, 4, 8 and 12', status: 'superseded' },
+    { ...decision('dose'), label: 'Dose level 2 continues unchanged at 200 mg' },
+  ];
+  const edges = [...graph.edges, { source: 'dose', target: focus, type: 'DEPENDS_ON' }];
+  let reads = 0;
+  await page.route('**/*', route => {
+    const url = new URL(route.request().url());
+    if (url.pathname === '/') return route.fulfill({ contentType: 'text/html', body: '<main></main>' });
+    if (url.pathname === '/memory/graph/full') return route.fulfill({ json: { nodes, edges } });
+    assert.equal(url.pathname, '/memory/decisions/' + focus + '/effects');
+    reads++;
+    return route.fulfill({ json: { focus, replaces: [previous], data: {
+      nodes: nodes.map(({ id }) => ({ id, hop: id === focus ? 0 : 1 })), edges,
+    } } });
+  });
+  await mount(page, '?presentation');
+  const content = page.getByText(weekly, { exact: true });
+  await content.focus();
+  assert.ok(await content.evaluate(el => el === document.activeElement && el.clientHeight >= el.scrollHeight));
+  assert.equal(await page.getByTestId('decision-status-badge').innerText(), 'Active');
+  const group = page.getByRole('group', { name: 'Decision ripple' });
+  for (const name of ['Show ripple', 'Replay']) {
+    await group.getByRole('button', { name }).click();
+    await page.locator('.sm-ripple-ring').waitFor();
+    await page.waitForFunction(() => !document.querySelector('.sm-ripple-ring'));
+    const result = await page.evaluate(() => {
+      const { cy } = window;
+      const lit = cy.nodes('.ripple-focus, .ripple-replaced, .ripple-affected');
+      const visible = lit.filter(n => {
+        const { x, y } = n.renderedPosition();
+        return n.visible() && x >= 0 && y >= 0 && x < cy.width() && y < cy.height();
+      });
+      const [full, effects] = performance.getEntriesByType('resource').filter(e => e.name.includes('/memory/'));
+      return { ids: visible.map(n => n.id()).sort(), fullMs: full.duration, effectsMs: effects.duration,
+        settledMs: performance.now() - effects.responseEnd };
+    });
+    if (name === 'Show ripple') t.diagnostic(JSON.stringify(result));
+    assert.deepEqual(result.ids, ['dose', previous, focus]);
+    assert.equal(await group.getByRole('status').innerText(), '');
+    assert.equal(await group.getByRole('alert').count(), 0);
+  }
+  assert.equal(reads, 1);
+  await group.getByRole('button', { name: 'Clear' }).click();
+  await group.getByRole('button', { name: 'Show ripple' }).waitFor();
+  assert.equal(await page.evaluate(() => window.cy.nodes('.ripple-focus, .ripple-replaced, .ripple-affected').length), 0);
+});
