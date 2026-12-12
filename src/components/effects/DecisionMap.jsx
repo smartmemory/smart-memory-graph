@@ -134,7 +134,7 @@ export default function DecisionMap({ map, draft, actions = {}, className = '', 
         {plural(decisions.length, 'decision')} · {plural(links.length, 'link')}{map.map?.truncated ? ' · ' + mapCountLabel(map.map) : ''}</span>
         <span>Click a decision to see its effects.</span>
         {!today && <strong>Review and draft marks are shown for today only.</strong>}</div>
-      <EffectsCanvas nodes={nodes} links={links} effects={effects} date={time.date} path={[]} choices={commit.choices}
+      <EffectsCanvas nodes={nodes} dateNodes={map.data.nodes} links={links} effects={effects} date={time.date} path={[]} choices={commit.choices}
         extras={[]} groups maxFit={MAX_FIT} onSelect={select} onConflict={() => onScope?.('one')} onSuggestion={() => {}}
         empty="No decisions were made yet on this date." />
     </div>

@@ -97,7 +97,7 @@ export function reviewLabel(state) {
   return 'Needs review';
 }
 
-export function nodeState(node, effects, date, choices) {
+export function nodeState(node, effects, date, choices, cardDate = formatDate) {
   const today = date === effects.today;
   const focus = node.id === effects.focus;
   const ghost = focus && effects.phase !== 'standing';
@@ -109,7 +109,7 @@ export function nodeState(node, effects, date, choices) {
   const tags = [];
   if (ghost) tags.push(held ? 'held' : 'proposed');
   if (retiring) tags.push('retiring');
-  if (retired) tags.push((node.retirement || 'replaced') + ' ' + formatDate(node.retiredAt));
+  if (retired) tags.push((node.retirement || 'replaced') + ' ' + cardDate(node.retiredAt));
   if (conflict) tags.push('× conflict');
   if (today && node.viaSuggested && (effects.suggestedLinks ?? 'dashed') === 'dashed') tags.push('via suggested link');
   if (review) tags.push('R' + review.hop + ' · ' + reviewLabel(review.state).toLowerCase());
@@ -123,7 +123,15 @@ export function formatDate(date) {
     .format(new Date(date + 'T00:00:00Z'));
 }
 
-export default function EffectsCanvas({ loading, nodes, links, effects, date, path, choices, extras, onSelect, onConflict, onSuggestion, groups = false, empty, maxFit }) {
+// Use one calendar context for both ends of a replacement, even during replay.
+export function cardDateFormatter(nodes, today) {
+  const year = today.slice(0, 4);
+  const crossYear = nodes.some(n => n.validFrom?.slice(0, 4) !== year || (n.retiredAt && n.retiredAt.slice(0, 4) !== year));
+  return crossYear ? date => formatDate(date) + ' ' + date.slice(0, 4) : formatDate;
+}
+
+export default function EffectsCanvas({ loading, dateNodes = null, nodes, links, effects, date, path, choices, extras, onSelect, onConflict, onSuggestion, groups = false, empty, maxFit }) {
+  const cardDate = cardDateFormatter(dateNodes ?? nodes, effects.today ?? date);
   const id = 'de' + useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const [aspect, setAspect] = useState(1.8);
   const graph = useMemo(() => layout(nodes, links, extras, groups, aspect), [nodes, links, extras, groups, aspect]);
@@ -151,7 +159,7 @@ export default function EffectsCanvas({ loading, nodes, links, effects, date, pa
       })}
       {nodes.map(node => {
         const p = graph.node(node.id);
-        const state = nodeState(node, effects, date, choices);
+        const state = nodeState(node, effects, date, choices, cardDate);
         const step = path.indexOf(node.id);
         const size = nodeSize(node);
         return <foreignObject key={node.id} x={p.x - size.width / 2} y={p.y - size.height / 2}
@@ -161,7 +169,7 @@ export default function EffectsCanvas({ loading, nodes, links, effects, date, pa
             data-ghost={state.ghost || undefined} data-retired={state.fading || undefined}
             data-review={state.review?.hop} style={{ '--hop': state.review?.hop || 0 }}>
             <span className="de-meta">{step >= 0 && <b className="de-step"> {step + 1} </b>}
-              {node.type === 'note' ? 'Source note' : node.type === 'entity' ? 'Subject' : 'Decision'} · {formatDate(node.validFrom)}</span>
+              {node.type === 'note' ? 'Source note' : node.type === 'entity' ? 'Subject' : 'Decision'} · {cardDate(node.validFrom)}</span>
             <strong>{clipLabel((state.ghost ? 'Draft: ' : '') + node.label)}</strong>
             <span className="de-tags">{state.tags.map(tag => <span key={tag}>{tag}</span>)}
               {state.review?.freshness.stale && <span>◷ stale</span>}</span>

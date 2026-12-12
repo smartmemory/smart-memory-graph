@@ -3,6 +3,9 @@
 ## Unreleased - Decision details (2026-12-13)
 
 - Keyboard users can focus and scroll the full decision text when it differs from the graph label.
+## Unreleased - Decision dates (ASTRA-FIX-DEMO-15-2026-12-13)
+
+- Show years on decision cards and replacement dates when the timeline crosses a calendar year.
 
 ## Unreleased - Contract: supersede takes tags and domain, and a decision's links can be read (BUG-DEC-SUPERSEDE-API-1, 2026-12-11)
 

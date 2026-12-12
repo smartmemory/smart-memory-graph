@@ -127,3 +127,11 @@ it('R1 blank values do not create fields, unnamed links or options', () => {
   expect(html).toContain('<li>Alternative</li>');
   expect(card({ ...selected, label: ' ', rejected: [' '] })).not.toMatch(/<h3>|Options rejected/);
 });
+
+it('dates both ends of a cross-year decision and keeps a single year compact', () => {
+  const old = node('old', 'Original cap', { validFrom: '2025-12-03', retiredAt: '2026-05-22' });
+  const detail = card(old, { data: { nodes: [old], edges: [] } });
+  expect(detail).toContain('Decided 3 Dec 2025</p>');
+  expect(detail).toContain('Replaced 22 May 2026</span>');
+  expect(card(data.nodes[0])).toContain('Decided 18 Mar</p>');
+});
