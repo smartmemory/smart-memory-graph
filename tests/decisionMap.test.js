@@ -67,6 +67,13 @@ it('says the cap on screen', () => {
 it('renders the map with area boxes, a toggle, and a node per decision', () => {
   const html = renderToStaticMarkup(createElement(DecisionEffects, { scope: 'all', map, onScope: () => {}, effects: null }));
   expect(html.match(/data-node="/g)).toHaveLength(9);
+  for (const date of ['3 Dec 2025', '22 May 2026', '10 Feb 2026', '11 Feb 2026']) {
+    expect(html).toContain('Decision · ' + date + '</span>');
+    expect(html).toContain('title="' + date + ': Decision ');
+  }
+  expect(html).toContain('replaced 22 May 2026</span>');
+  expect(html).toContain('1 Dec 2026 (today)');
+  expect(html).not.toMatch(/(20\d{2}) \1/);
   expect(html.match(/data-edge="/g)).toHaveLength(5);
   expect(html.match(/class="de-area"/g)).toHaveLength(5);
   expect(html).toContain('aria-pressed="true">All decisions');

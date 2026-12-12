@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Button, Checkbox, Input } from './ui';
-import { formatDate, FreshnessChip, nodeState, reviewLabel } from './EffectsCanvas';
+import { cardDateFormatter, formatDate, FreshnessChip, nodeState, reviewLabel } from './EffectsCanvas';
 
 const dayMs = 86400000;
 const day = date => Date.parse(date + 'T00:00:00Z') / dayMs;
@@ -87,8 +87,8 @@ export function ConflictCard({ focus, partner, conflict, proposed, choice, onRes
   </section>;
 }
 
-function statusPill(node, state) {
-  if (node.retiredAt && state.fading) return (node.retirement === 'retracted' ? 'Retracted ' : 'Replaced ') + formatDate(node.retiredAt);
+function statusPill(node, state, cardDate) {
+  if (node.retiredAt && state.fading) return (node.retirement === 'retracted' ? 'Retracted ' : 'Replaced ') + cardDate(node.retiredAt);
   if (state.partner) return 'In conflict with the proposal';
   if (state.review) return reviewLabel(state.review.state);
   return 'In force';
@@ -100,7 +100,8 @@ function RelatedLinks({ items, onSelect }) {
 }
 
 export function DecisionCard({ node, data, effects, date, choices, onWhy, onSelect }) {
-  const state = nodeState(node, effects, date, choices);
+  const cardDate = cardDateFormatter(data.nodes, effects.today ?? date);
+  const state = nodeState(node, effects, date, choices, cardDate);
   const savedDecision = node.type === 'decision' && !state.ghost;
   const title = node.label.trim();
   const reason = node.reason?.trim();
@@ -119,8 +120,8 @@ export function DecisionCard({ node, data, effects, date, choices, onWhy, onSele
   ].filter(([, items]) => items.length);
   return <section className="de-detail de-node-detail" aria-label={node.type === 'note' ? 'Source note details' : node.type === 'entity' ? 'Subject details' : 'Decision details'}>
     {title && <h3>{title}</h3>}
-    {savedDecision && node.validFrom && <p className="de-decided">Decided {formatDate(node.validFrom)}</p>}
-    {savedDecision && <span className="de-status" data-status={state.partner ? 'conflict' : state.review ? 'review' : undefined}>{statusPill(node, state)}</span>}
+    {savedDecision && node.validFrom && <p className="de-decided">Decided {cardDate(node.validFrom)}</p>}
+    {savedDecision && <span className="de-status" data-status={state.partner ? 'conflict' : state.review ? 'review' : undefined}>{statusPill(node, state, cardDate)}</span>}
     {reason && <p>{reason}</p>}
     {rejected.length > 0 && <div><h4>Options rejected</h4><ul>{rejected.map((label, index) => <li key={index}>{label}</li>)}</ul></div>}
     {lists.map(([key, items]) => <div key={key}><h4>{key}</h4><RelatedLinks items={items} onSelect={onSelect} /></div>)}
