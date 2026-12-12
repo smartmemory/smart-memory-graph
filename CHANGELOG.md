@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased - Decision details (2026-12-13)
+
+- Keyboard users can focus and scroll the full decision text when it differs from the graph label.
+
 ## Unreleased - Contract: supersede takes tags and domain, and a decision's links can be read (BUG-DEC-SUPERSEDE-API-1, 2026-12-11)
 
 - contract: `contracts/decisions.json` notes the supersede body's `domain` and `tags` and the answer's create-shaped fields (`decision_id`, the replacement's fields, `new_decision`); new route `get_depends_on` (`GET /memory/decisions/{id}/depends-on`). `contracts/decision-effects.json` adds `DependsOnLink` and `DependsOnLinks`. Additive; no package code changes.

@@ -276,7 +276,10 @@ export default function DetailPanel({ node, rippleCanvas, edges = [], onClose, o
                 </a>
               )}
             </div>
-            <p className="text-xs text-foreground dark:text-slate-300 leading-relaxed whitespace-pre-wrap break-words max-h-48 overflow-y-auto bg-background/50 dark:bg-slate-900/50 rounded p-2">
+            <p
+              tabIndex={isDecisionNode(node) && node.content !== node.label ? 0 : undefined}
+              className="text-xs text-foreground dark:text-slate-300 leading-relaxed whitespace-pre-wrap break-words max-h-48 overflow-y-auto bg-background/50 dark:bg-slate-900/50 rounded p-2 focus-visible:ring-2 focus-visible:ring-blue-500"
+            >
               {node.content}
             </p>
           </section>
