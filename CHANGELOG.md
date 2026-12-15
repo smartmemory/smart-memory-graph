@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased - A partial conflict check cut by the search's scan budget is explained (BUG-DECISION-CONFLICT-CHECK-PARTIAL-REFUSES-SAVE-1, 2026-12-15)
+
+- contract: `contracts/decision-effects.json` `ConflictCheck`: a `partial` check may carry `omitted` 0 only with `omitted_at_least` true (core reports a read cut by the scan budget that way: every rule it reached was checked, how many more exist is unknown).
+- fix: `EffectControls` says "Partial check: checked the N closest related rules, the search could not read past them, so more related rules may be unchecked." for that shape, where it said "Could not finish checking ... Try again.". Save follows `save_allowed` as for every partial check.
+
 ## Unreleased - Decision details (2026-12-13)
 
 - Keyboard users can focus and scroll the full decision text when it differs from the graph label.

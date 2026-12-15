@@ -157,9 +157,12 @@ function coverageMessage(check, hasReplacements) {
   }
   if (check?.state === 'no_related_rule' && checkAllowsSave(check)) return 'No related rule found among the rules in force.';
   if (check?.state === 'checked' && checkAllowsSave(check)) return 'Checked against ' + plural(checked, 'rule') + '.';
-  if (check?.state === 'partial' && checked > 0 && check.omitted > 0) {
-    const more = (check.omitted_at_least ? 'at least ' : '') + plural(check.omitted, 'related rule');
-    return 'Partial check: checked the ' + plural(checked, 'closest related rule') + ', ' + more + ' not checked. '
+  if (check?.state === 'partial' && checked > 0 && (check.omitted > 0 || check.omitted_at_least === true)) {
+    // A read cut by the search's scan budget may leave nothing over in what it read (omitted 0): the rest is unknown.
+    const more = check.omitted > 0
+      ? (check.omitted_at_least ? 'at least ' : '') + plural(check.omitted, 'related rule') + ' not checked'
+      : 'the search could not read past them, so more related rules may be unchecked';
+    return 'Partial check: checked the ' + plural(checked, 'closest related rule') + ', ' + more + '. '
       + (check.save_allowed ? 'This workspace allows saving after a partial check.' : 'This workspace saves only after a full check.');
   }
   if (checked > 0) return 'Could not finish checking (' + plural(checked, 'rule') + ' checked). Try again.';

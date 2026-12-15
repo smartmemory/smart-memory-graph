@@ -239,6 +239,7 @@ test('unchecked and partial previews explain their coverage', async () => {
     ['unfinished', /Could not finish checking \(10 rules checked\)/, false],
     ['partial', /Partial check: checked the 100 closest related rules, 2 related rules not checked\. This workspace saves only after a full check/, false],
     ['partial-allowed', /checked the 100 closest related rules, at least 7 related rules not checked\. This workspace allows saving after a partial check/, true],
+    ['partial-cut', /Partial check: checked the 100 closest related rules, the search could not read past them, so more related rules may be unchecked\. This workspace allows saving after a partial check/, true],
     ['legacy', /Could not check for conflicts/, false],
   ]) {
     await show(name);
