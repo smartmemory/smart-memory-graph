@@ -159,7 +159,7 @@
     },
     "ConflictCheck": {
       "type": "object",
-      "description": "Scope of the conflict check of a draft. Every related rule is judged, in calls of up to `cap` rules, up to the workspace ceiling. checked: every related rule judged. no_related_rule: the lookup proved it finished and found no related rule while rules are in force. nothing_to_check: no other rule in force. partial: more related rules than the ceiling; the closest `ceiling` were judged, `omitted` were not (a lower bound when `omitted_at_least`), and `save_allowed` is the workspace setting decisions.effects.save_on_partial_check. could_not_check: a lookup step or a judge call did not finish; never cleared, try again.",
+      "description": "Scope of the conflict check of a draft. Every related rule is judged, in calls of up to `cap` rules, up to the workspace ceiling. checked: every related rule judged. no_related_rule: the lookup proved it finished and found no related rule while rules are in force. nothing_to_check: no other rule in force. partial: more related rules than the ceiling, or a related read cut at its widest window or by the search's scan budget; the closest `ceiling` (at most) were judged, `omitted` were not (a lower bound when `omitted_at_least`, which is true for a cut read: the rules past the cut are unknown, so `omitted` may be 0), and `save_allowed` is the workspace setting decisions.effects.save_on_partial_check. could_not_check: a lookup step or a judge call did not finish; never cleared, try again.",
       "properties": {
         "state": { "enum": ["checked", "no_related_rule", "nothing_to_check", "partial", "could_not_check"] },
         "checked": { "type": "integer", "minimum": 0 },
@@ -183,8 +183,12 @@
         {
           "if": { "properties": { "state": { "const": "partial" } } },
           "then": {
-            "properties": { "checked": { "minimum": 1 }, "omitted": { "minimum": 1 } },
-            "required": ["ceiling", "save_allowed", "omitted_at_least"]
+            "properties": { "checked": { "minimum": 1 } },
+            "required": ["ceiling", "save_allowed", "omitted_at_least"],
+            "anyOf": [
+              { "properties": { "omitted": { "minimum": 1 } } },
+              { "properties": { "omitted_at_least": { "const": true } } }
+            ]
           },
           "else": { "not": { "anyOf": [{ "required": ["ceiling"] }, { "required": ["save_allowed"] }, { "required": ["omitted_at_least"] }] } }
         }

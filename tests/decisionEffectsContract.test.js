@@ -27,7 +27,8 @@ it('validates the frozen-notes renderer snapshots and rejects stored marks on th
   expect(preview({ ...legacy, conflict_check })).toBe(true);
   const partial = { state: 'partial', checked: 100, cap: 10, omitted: 3, ceiling: 100, save_allowed: false, omitted_at_least: false };
   for (const valid of [{ ...conflict_check, checked: 55 }, { state: 'no_related_rule', checked: 0, cap: 10, omitted: 0 },
-    partial, { ...partial, save_allowed: true, omitted_at_least: true }, { state: 'could_not_check', checked: 20, cap: 10, omitted: 0 }]) {
+    partial, { ...partial, save_allowed: true, omitted_at_least: true }, { state: 'could_not_check', checked: 20, cap: 10, omitted: 0 },
+    { ...partial, omitted: 0, omitted_at_least: true }]) {
     expect(preview({ ...legacy, conflict_check: valid }), JSON.stringify(valid)).toBe(true);
   }
   const { ceiling, ...noCeiling } = partial;
