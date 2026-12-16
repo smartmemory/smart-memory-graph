@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased - PLAT-NODE24-SWITCH-1 (2026-12-16)
+
+- Tooling: JavaScript toolchain moves from Node 22 to Node 24 (`.nvmrc`, CI `setup-node`, `engines.node` where it named 22). Tests, builds and lint run clean on 24 in the trial (PLAT-NODE24-TRIAL-1).
+
 ## Unreleased - A partial conflict check cut by the search's scan budget is explained (BUG-DECISION-CONFLICT-CHECK-PARTIAL-REFUSES-SAVE-1, 2026-12-15)
 
 - contract: `contracts/decision-effects.json` `ConflictCheck`: a `partial` check may carry `omitted` 0 only with `omitted_at_least` true (core reports a read cut by the scan budget that way: every rule it reached was checked, how many more exist is unknown).
