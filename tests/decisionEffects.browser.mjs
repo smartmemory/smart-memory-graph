@@ -710,3 +710,20 @@ test('a hung range read times out and the available slider dates still work', as
   await dragTo(page, '2026-02-15');
   assert.equal(await page.locator('.de-date-label strong').innerText(), '15 Feb 2026');
 });
+
+// WEB-REFINE-EFFECTS-1 fix r2: on a phone the side column is not a short scroll box, so the whole legend is in view
+// above the map heading (it was cut at 42dvh under the "N decisions · N links" row).
+for (const width of [390, 320]) test(`phone ${width}: the whole legend is visible, nothing scrolls inside the side column`, async () => {
+  await page.setViewportSize({ width, height: 844 });
+  await show('email');
+  const box = await page.evaluate(() => {
+    const side = document.querySelector('.de-sidebar');
+    const last = [...side.querySelectorAll('.de-legend li')].at(-1).getBoundingClientRect();
+    const heading = document.querySelector('.de-frame-heading')?.getBoundingClientRect();
+    const s = side.getBoundingClientRect();
+    return { inner: side.scrollHeight - side.clientHeight, lastBottom: last.bottom, sideBottom: s.bottom, headingTop: heading?.top };
+  });
+  assert.equal(box.inner, 0);
+  assert.ok(box.lastBottom <= box.sideBottom, JSON.stringify(box));
+  if (box.headingTop != null) assert.ok(box.lastBottom <= box.headingTop, JSON.stringify(box));
+});

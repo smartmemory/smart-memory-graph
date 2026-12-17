@@ -3,6 +3,7 @@
 ## Unreleased - Effects: Graph or List, small maps by dependency, named draft changes (WEB-REFINE-EFFECTS-1, 2026-12-18)
 
 - feat: `DecisionEffects` adds a Graph / List toggle for both scopes (`display`, `onDisplay` props; controlled when the host passes `display`). With no host choice it opens on List at 650 px wide or less and Graph above. Both views are drawn from the same nodes and links at the chosen date, so a switch never refetches and keeps the selection, zoom, draft, review marks and date.
+- fix (r2): on phones (650 px wide or less) the side column no longer scrolls inside a 42dvh box, so the whole legend shows above the Graph / List toolbar in both views.
 - feat: new `EffectsList` (`listRows`): each decision with its "Depends on" decisions and "N decisions depend on this", every name a button that opens it.
 - feat: maps of 6 decisions or fewer (`SMALL_MAP`) use a left-to-right dependency layout (`dependencyLayout`) with each arrow drawn on its own path, and each card names its area (`cardKind`). Larger maps keep the grouped areas.
 - feat: the draft's "What would change" keeps its summary line and now names what the draft would replace and what would need review, with the hop and what it depends on, each name a link to that decision (`CommitBar` `labels`, `onSelect`). It never says an item is unaffected.
