@@ -78,7 +78,7 @@ export default function Toolbar({
   }, [cy, svgExportEnabled]);
 
   return (
-    <div ref={toolbarRef} data-testid="graph-toolbar" className="h-12 bg-card dark:bg-slate-800 border-b border-border dark:border-slate-700 flex items-center px-4 gap-2 shrink-0 z-40">
+    <div ref={toolbarRef} data-testid="graph-toolbar" className="min-h-[3rem] py-1 flex-wrap bg-card dark:bg-slate-800 border-b border-border dark:border-slate-700 flex items-center px-4 gap-2 shrink-0 z-40">
       {/* App title */}
       <div className="flex items-center gap-2 mr-4">
         <div className="w-6 h-6 rounded bg-blue-600 flex items-center justify-center text-xs font-bold text-white">G</div>

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased - Toolbar wraps instead of clipping (BUG-GRAPH-TOOLBAR-CLIP-1, 2026-12-17)
+
+- fix: the graph toolbar is a wrapping row with a minimum height (`min-h-[3rem]`, `flex-wrap`) instead of a fixed `h-12` single row, so the last controls ("Conflicts", "Link") are no longer cut mid-word at 1340 px. One row and the same height at 1600 px.
+
 ## Unreleased - PLAT-NODE24-SWITCH-1 (2026-12-16)
 
 - Tooling: JavaScript toolchain moves from Node 22 to Node 24 (`.nvmrc`, CI `setup-node`, `engines.node` where it named 22). Tests, builds and lint run clean on 24 in the trial (PLAT-NODE24-TRIAL-1).
