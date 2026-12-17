@@ -11,7 +11,7 @@ import EffectsList, { listRows } from '../src/components/effects/EffectsList.jsx
 import { CommitBar } from '../src/components/effects/EffectControls.jsx';
 import { mapEffects, mapWindow, graphLinks, focusWindow } from '../src/components/effects/focusGraph.js';
 import { dependencyLayout, SMALL_MAP } from '../src/components/effects/mapLayout.js';
-import { nodeSize } from '../src/components/effects/EffectsCanvas.jsx';
+import EffectsCanvas, { nodeSize } from '../src/components/effects/EffectsCanvas.jsx';
 
 const today = '2026-12-17';
 const node = (id, label, validFrom, area, extra = {}) => ({ id, label, type: 'decision', hop: 0, validFrom, area, ...extra });
@@ -138,6 +138,34 @@ describe('the draft summary names what would change', () => {
     const html = renderToStaticMarkup(createElement(CommitBar, { effects: draft, unsettled: [], review: draft.review, onCancel: () => {} }));
     expect(html).toContain('1 replaced');
     expect(html).not.toContain('Would replace');
+  });
+});
+
+describe('every mark the graph draws on a card is on the list row (WEB-REFINE-EFFECTS-1 r3)', () => {
+  const props = effects => {
+    const window = mapWindow(map, null, today, true);
+    const full = { today, focus: 'launch', phase: 'standing', replaces: [], conflicts: [], review: [], ...effects };
+    return { nodes: window.nodes, links: window.links, effects: full, date: today, choices: {}, path: [], extras: [], onSelect() {} };
+  };
+  const stale = { review: [{ id: 'launch', hop: 1, state: 'checking', freshness: { kind: 'stored', stale: true, checked_as_of: today + 'T00:00:00Z' } }] };
+
+  it('a stale stored review shows "stale" on the list row as it does on the graph card', () => {
+    const p = props(stale);
+    expect(renderToStaticMarkup(createElement(EffectsCanvas, p))).toContain('◷ stale');
+    expect(renderToStaticMarkup(createElement(EffectsList, p))).toContain('◷ stale');
+  });
+
+  it('a fresh review shows no stale mark in either view', () => {
+    const p = props({ review: [{ ...stale.review[0], freshness: { kind: 'stored', stale: false } }] });
+    expect(renderToStaticMarkup(createElement(EffectsCanvas, p))).not.toContain('◷ stale');
+    expect(renderToStaticMarkup(createElement(EffectsList, p))).not.toContain('◷ stale');
+  });
+
+  it('a conflict partner carries data-conflict on the list row as on the graph card', () => {
+    const p = props({ focus: 'launch', conflicts: [{ id: 'access' }] });
+    const list = renderToStaticMarkup(createElement(EffectsList, p));
+    expect(list).toMatch(/data-node="access"[^>]*data-conflict="true"/);
+    expect(renderToStaticMarkup(createElement(EffectsCanvas, p))).toMatch(/de-node"[^>]*data-conflict="true"/);
   });
 });
 
