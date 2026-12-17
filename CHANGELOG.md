@@ -7,6 +7,7 @@
 - feat: new `EffectsList` (`listRows`): each decision with its "Depends on" decisions and "N decisions depend on this", every name a button that opens it.
 - feat: maps of 6 decisions or fewer (`SMALL_MAP`) use a left-to-right dependency layout (`dependencyLayout`) with each arrow drawn on its own path, and each card names its area (`cardKind`). Larger maps keep the grouped areas.
 - feat: the draft's "What would change" keeps its summary line and now names what the draft would replace and what would need review, with the hop and what it depends on, each name a link to that decision (`CommitBar` `labels`, `onSelect`). It never says an item is unaffected.
+- fix (r3): the List rows show the same marks as the Graph cards: the "◷ stale" mark on a stale stored review and the conflict-partner highlight (`data-conflict`). The other marks (draft, retiring, replaced, review hop, tags) were already shared; the step number is path-only and has no List counterpart.
 - style: at 650 px or less the List view and the page grow with their content instead of a fixed height.
 
 ## Unreleased - Toolbar wraps instead of clipping (BUG-GRAPH-TOOLBAR-CLIP-1, 2026-12-17)

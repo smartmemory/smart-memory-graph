@@ -242,6 +242,7 @@
 .de-list-row[data-retired] { opacity: .7; }
 .de-list-row[data-ghost] { background: var(--de-ghost); }
 .de-list-row[data-review] { background: var(--de-review); }
+.de-list-row[data-conflict] { background: color-mix(in srgb, var(--de-danger) 22%, var(--de-card)); }
 .de-list-row .de-meta { font-size: var(--de-text-meta); line-height: var(--de-lh-meta); }
 .de-view .de-list-title:not([data-host-ui]), .de-view .de-list-link:not([data-host-ui]) {
   border: 0; padding: 0; background: none; text-align: left; color: var(--de-ink); }

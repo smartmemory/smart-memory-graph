@@ -65,11 +65,12 @@ export default function EffectsList({ nodes, links, effects, date, choices = {},
     {rows.map(({ node, outgoing, incoming }) => {
       const state = nodeState(node, effects, date, choices, cardDate);
       return <li key={node.id} className="de-list-row" data-node={node.id} data-ghost={state.ghost || undefined}
-        data-retired={state.fading || undefined} data-review={state.review?.hop}>
+        data-conflict={state.partner || undefined} data-retired={state.fading || undefined} data-review={state.review?.hop}>
         <span className="de-meta">{cardKind(node)} · {cardDate(node.validFrom)}</span>
         <button type="button" className="de-list-title" data-select={node.id} onClick={() => onSelect(node.id)}>
           {(state.ghost ? 'Draft: ' : '') + String(node.label || node.id).trim()}</button>
-        {state.tags.length > 0 && <span className="de-tags">{state.tags.map(tag => <span key={tag}>{tag}</span>)}</span>}
+        {(state.tags.length > 0 || state.review?.freshness.stale) && <span className="de-tags">{state.tags.map(tag => <span key={tag}>{tag}</span>)}
+          {state.review?.freshness.stale && <span>◷ stale</span>}</span>}
         {groupByLabel(outgoing).map(([label, items]) => <div key={'out:' + label} className="de-list-group" data-direction="outgoing">
           <small>{heading(label)}</small><Others items={items} onSelect={onSelect} /></div>)}
         {groupByLabel(incoming).map(([label, items]) => <div key={'in:' + label} className="de-list-group" data-direction="incoming">
