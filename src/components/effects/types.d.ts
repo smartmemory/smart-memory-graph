@@ -130,4 +130,8 @@ export interface DecisionEffectsScopeProps {
   components?: { Button?: unknown; Input?: unknown; Checkbox?: unknown }
   /** Card heading, default 'Decision effects'. null when the host page already shows that title: the summary line becomes the heading. */
   heading?: string | null
+  /** WEB-REFINE-EFFECTS-1: Graph or List of the same nodes and links at the date. Controlled when set; else the frame
+   * picks List at <=650 px wide and Graph above. The Graph/List toggle always shows; a switch never refetches. */
+  display?: 'graph' | 'list'
+  onDisplay?: (display: 'graph' | 'list') => void
 }

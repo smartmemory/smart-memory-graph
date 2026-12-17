@@ -163,7 +163,8 @@
 .de-time { border-top: 1px solid var(--de-border); }
 @media (max-width: 650px) {
   .de-view { height: auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(340px, 55dvh) auto; }
-  .de-sidebar { max-height: 42dvh; border-right: 0; }
+  /* WEB-REFINE-EFFECTS-1 fix r2: no inner scroll box on a phone; the page scrolls and the whole legend shows. */
+  .de-sidebar { max-height: none; overflow-y: visible; border-right: 0; border-bottom: 1px solid var(--de-border); }
 }
 /* Page use: fills the host's page body as one card (the host draws title row and gutters). */
 .de-view.de-page { height: 100%; }
@@ -230,3 +231,35 @@
 .de-view.de-presentation .de-commit .de-primary:not(:disabled),
 .de-view.de-presentation .de-commit .de-caution:not(:disabled) { background: var(--de-card); color: var(--de-muted); border-color: var(--de-border); }
 .de-view.de-presentation .de-commit > .de-actions > button:last-child:not(:disabled) { background: var(--de-teal); color: var(--de-bg); border-color: var(--de-teal); }
+
+/* WEB-REFINE-EFFECTS-1: Graph / List, the list rows, and the named changes of a draft. */
+.de-graph-pane { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; }
+.de-graph-pane[hidden] { display: none; }
+.de-list-pane { flex: 1; min-height: 0; overflow-y: auto; }
+.de-frame-heading .de-display { margin-left: auto; }
+.de-list { list-style: none; margin: 0; padding: 0; }
+.de-list-row { display: grid; gap: 4px; padding: var(--de-gap) var(--de-pad); border-bottom: 1px solid var(--de-border); }
+.de-list-row[data-retired] { opacity: .7; }
+.de-list-row[data-ghost] { background: var(--de-ghost); }
+.de-list-row[data-review] { background: var(--de-review); }
+.de-list-row .de-meta { font-size: var(--de-text-meta); line-height: var(--de-lh-meta); }
+.de-view .de-list-title:not([data-host-ui]), .de-view .de-list-link:not([data-host-ui]) {
+  border: 0; padding: 0; background: none; text-align: left; color: var(--de-ink); }
+.de-view .de-list-title:not([data-host-ui]) { font-weight: 600; font-size: var(--de-text-body); line-height: var(--de-lh-body); }
+.de-view .de-list-link:not([data-host-ui]) { font-size: var(--de-text-ui); line-height: var(--de-lh-ui); text-decoration: underline;
+  text-decoration-color: var(--de-border); text-underline-offset: 3px; }
+.de-list-title:hover, .de-list-link:hover { text-decoration-color: currentColor; }
+.de-list .de-tags { display: flex; flex-wrap: wrap; gap: 6px; font-size: var(--de-text-meta); color: var(--de-muted); }
+.de-list-group small, .de-names small { display: block; margin-top: 4px; font-size: var(--de-text-meta); line-height: var(--de-lh-meta);
+  font-weight: 600; color: var(--de-muted); }
+.de-list-links, .de-names ul { list-style: none; margin: 2px 0 0; padding: 0; display: grid; gap: 2px; }
+.de-names li { display: grid; gap: 2px; }
+.de-view .de-name { height: auto; padding: 0; white-space: normal; text-align: left; justify-content: flex-start; }
+.de-view .de-name:not([data-host-ui]) { border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; }
+.de-names .de-meta { font-size: var(--de-text-meta); line-height: var(--de-lh-meta); }
+/* WEB-REFINE-EFFECTS-1: on a phone the list flows with the page (no scroll box inside the fixed map stage). */
+@media (max-width: 650px) {
+  .de-view.de-page { height: auto; }
+  .de-view:has(.de-list-pane) { grid-template-rows: auto auto auto auto; }
+  .de-list-pane { overflow: visible; flex: none; }
+}

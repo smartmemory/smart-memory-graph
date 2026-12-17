@@ -1,7 +1,7 @@
 import { useId, useMemo, useState } from 'react';
 import EffectsViewport from './EffectsViewport';
 import dagre from 'dagre';
-import { packedLayout } from './mapLayout';
+import { dependencyLayout, packedLayout, SMALL_MAP } from './mapLayout';
 
 // A decision card has room for four lines of its text (polish round 3); a source note is a small chip.
 const width = 224;
@@ -23,7 +23,10 @@ export function clipLabel(text, max = LABEL_CHARS) {
 // `groups`: the all-decisions map packs each area (a decision's domain) into a labelled box, the boxes in rows that
 // fill the canvas width (mapLayout.js). Without areas it is the plain left-to-right layout.
 function layout(nodes, links, extras, groups, aspect) {
-  if (groups && nodes.some(n => n.area)) return packedLayout(nodes, links, nodeSize, aspect);
+  // WEB-REFINE-EFFECTS-1: a small map is one dependency graph with the area named on each card (no boxes).
+  if (groups && nodes.some(n => n.area)) {
+    return nodes.length > SMALL_MAP ? packedLayout(nodes, links, nodeSize, aspect) : dependencyLayout(nodes, links, nodeSize);
+  }
   const graph = new dagre.graphlib.Graph({ multigraph: true });
   graph.setGraph({ rankdir: 'LR', ranksep: 28, nodesep: 30, marginx: 22, marginy: 24 });
   graph.setDefaultEdgeLabel(() => ({}));
@@ -53,6 +56,13 @@ function AreaBoxes({ graph, titles = false }) {
         <rect x={x} y={y} width={box.width} height={box.height} rx="12" />
       </g>;
   });
+}
+
+/** What a card is: its area when no box names it (WEB-REFINE-EFFECTS-1), else its kind. */
+export function cardKind(node, graph = null) {
+  if (node.type === 'note') return 'Source note';
+  if (node.type === 'entity') return 'Subject';
+  return node.area && !graph?.areas ? areaTitle(node.area) : 'Decision';
 }
 
 export function FreshnessChip({ result }) {
@@ -169,7 +179,7 @@ export default function EffectsCanvas({ loading, dateNodes = null, nodes, links,
             data-ghost={state.ghost || undefined} data-retired={state.fading || undefined}
             data-review={state.review?.hop} style={{ '--hop': state.review?.hop || 0 }}>
             <span className="de-meta">{step >= 0 && <b className="de-step"> {step + 1} </b>}
-              {node.type === 'note' ? 'Source note' : node.type === 'entity' ? 'Subject' : 'Decision'} · {cardDate(node.validFrom)}</span>
+              {cardKind(node, graph)} · {cardDate(node.validFrom)}</span>
             <strong>{clipLabel((state.ghost ? 'Draft: ' : '') + node.label)}</strong>
             <span className="de-tags">{state.tags.map(tag => <span key={tag}>{tag}</span>)}
               {state.review?.freshness.stale && <span>◷ stale</span>}</span>

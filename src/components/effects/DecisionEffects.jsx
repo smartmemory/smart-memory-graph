@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { isDropConflict, unsettledConflicts, useCommit, usePanel, useThemeStyle } from './useEffectsState';
-import DecisionMap, { ScopeToggle } from './DecisionMap';
+import DecisionMap, { DisplayToggle, GraphOrList, ScopeToggle } from './DecisionMap';
+import EffectsList from './EffectsList';
 import EffectsCanvas, { FreshnessChip } from './EffectsCanvas';
 import { checkAllowsSave, CommitBar, ConflictCard, DecisionCard, RulesSlider } from './EffectControls';
 import { focusWindow, graphLinks, visibleReview } from './focusGraph';
@@ -85,6 +86,7 @@ function useEffectsModel(data, effects, actions, history) {
   const state = useCommit(effects, actions, draft, policyKnown, panels.panel, panels.closePanel);
   const { choices } = state;
   const byId = useMemo(() => new Map(data.nodes.map(n => [n.id, n])), [data.nodes]);
+  const labels = useMemo(() => new Map(data.nodes.map(n => [n.id, n.label])), [data.nodes]);
   const { nodes, overflow } = useMemo(() => focusWindow(data, effects, date, showRetired, path),
     [data, effects, date, showRetired, path]);
   const links = useMemo(() => graphLinks(data, effects, nodes, today, path, choices), [data, effects, nodes, today, path, choices]);
@@ -99,23 +101,25 @@ function useEffectsModel(data, effects, actions, history) {
     setPath([]);
   }
   return { ...panels, ...state, ...canvasPills(overflow, byId, effects, today, openPanel),
-    byId, today, date, path, setPath, nodes, links, focus, draft,
+    byId, labels, today, date, path, setPath, nodes, links, focus, draft,
     policyKnown, review, unsettled, drops, hidden, select };
 }
 
-function EffectsFrame({ model, data, effects, actions, loading }) {
+function EffectsFrame({ model, data, effects, actions, loading, display, onDisplay }) {
   const { today, hidden, path, links, setPath, nodes, date, choices, extras, openPanel } = model;
   return <div className="de-frame">
       <div className="de-frame-heading"><span>Decision neighbourhood{hidden > 0 && ` · ${hidden} more not shown`}</span>
         {!today && <strong>Review and conflict marks are shown for today only.</strong>}
         {today && effects.sweepWatermark && <span>Conflicts checked for changes since {effects.sweepWatermark} only.</span>}
+        <DisplayToggle display={display} onDisplay={onDisplay} />
       </div>
       {!!path.length && <div className="de-banner">Why this decision · {path.length - 1} {path.length === 2 ? 'link' : 'links'}
         {links.filter(link => link.kind === 'why' && link.freshness).map(link =>
           <span key={link.source + ':' + link.target}>Step {path.indexOf(link.target) + 1} <FreshnessChip result={link.freshness} /></span>)}
         <Button variant="outline" size="sm" onClick={() => setPath([])}>Clear path</Button></div>}
-      <EffectsCanvas loading={loading} nodes={nodes} links={links} effects={effects} date={date} path={path} choices={choices}
-        extras={extras} onSuggestion={link => openPanel('link', link.id)} onSelect={id => openPanel('node', id)} onConflict={id => openPanel('conflict', id)} />
+      <GraphOrList display={display} canvas={<EffectsCanvas loading={loading} nodes={nodes} links={links} effects={effects} date={date} path={path} choices={choices}
+        extras={extras} onSuggestion={link => openPanel('link', link.id)} onSelect={id => openPanel('node', id)} onConflict={id => openPanel('conflict', id)} />}
+        list={<EffectsList nodes={nodes} links={links} effects={effects} date={date} choices={choices} onSelect={id => openPanel('node', id)} />} />
 
     <DetailDrawer model={model} data={data} effects={effects} actions={actions} />
   </div>;
@@ -132,12 +136,12 @@ function Sidebar({ model, effects, actions, proposal }) {
     {error && <p role="alert">{error}</p>}
     {draft && <CommitBar effects={effects} unsettled={unsettled} review={review} busy={busy} onCancel={cancel}
       onConflict={id => openPanel('conflict', id)} onSave={policyKnown && actions.onCommit && (() => commit(choices))}
-      drops={drops} dropChoices={dropChoices} onReplaceAnyway={replaceAnyway} />}
+      drops={drops} dropChoices={dropChoices} onReplaceAnyway={replaceAnyway} labels={model.labels} onSelect={id => openPanel('node', id)} />}
     <EffectsLegend />
   </div>;
 }
 
-function OneDecision({ data: initialData, effects: initialEffects, actions = {}, className = '', theme, mode, proposal, toggle, heading }) {
+function OneDecision({ data: initialData, effects: initialEffects, actions = {}, className = '', theme, mode, proposal, toggle, heading, display, onDisplay }) {
   const { applyTheme, style } = useThemeStyle(theme, mode);
   const history = useRulesHistory(initialData, initialEffects, actions.onReadHistory, actions.onHistoryWarning);
   const { data, effects, selection } = history;
@@ -153,7 +157,8 @@ function OneDecision({ data: initialData, effects: initialEffects, actions = {},
     <header className="de-header"><EffectsHeading heading={heading}>{(today || nodes.some(n => n.id === focus.id)) && focus.label}</EffectsHeading>
       <div className="de-header-tools">{today && <FreshnessChip result={effects.freshness} />}{toggle}</div></header>
     <Sidebar model={model} effects={effects} actions={actions} proposal={proposal} />
-    <EffectsFrame loading={Boolean(history.pending)} model={model} effects={effects} data={data} actions={actions} />
+    <EffectsFrame loading={Boolean(history.pending)} model={model} effects={effects} data={data} actions={actions}
+      display={display} onDisplay={onDisplay} />
     {history.error && <p role="alert">{history.error}</p>}
     <RulesSlider first={history.first} loadingRange={history.loadingRange} today={effects.today} drawnDate={history.view.date} pending={history.pending} date={selection.date} showRetired={selection.retired}
       onDate={(date, dragging) => select(date, selection.retired, dragging)} onRetired={retired => select(selection.date, retired)} />
@@ -166,7 +171,18 @@ export default function DecisionEffects({ components, ...props }) {
   return <EffectsUiProvider components={components}><EffectsScope {...props} /></EffectsUiProvider>;
 }
 
-function EffectsScope({ scope = 'one', map, onScope, ...props }) {
+/** Phones (650px wide or less) start on the list, wider screens on the graph (WEB-REFINE-EFFECTS-1). */
+export function defaultDisplay() {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return 'graph';
+  return window.matchMedia('(max-width: 650px)').matches ? 'list' : 'graph';
+}
+
+function EffectsScope({ scope = 'one', map, onScope, display: shown, onDisplay: setShown, ...props }) {
+  // Controlled when the host passes ``display`` (it keeps the choice across a remount); else held here.
+  const [own, setOwn] = useState(defaultDisplay);
+  const display = shown ?? own;
+  const onDisplay = setShown ?? setOwn;
+  props = { ...props, display, onDisplay };
   const toggle = onScope ? <ScopeToggle scope={scope} onScope={onScope} /> : null;
   if (scope === 'all' && map) {
     const draft = props.effects && props.effects.phase !== 'standing' ? props.effects : null;
