@@ -7,6 +7,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import EffectsCanvas, { formatDate } from './EffectsCanvas';
+import EffectsList from './EffectsList';
 import { CommitBar, RulesSlider } from './EffectControls';
 import EffectsLegend, { mapLegendKeys } from './EffectsLegend';
 import { mapCountLabel, mapEffects, mapWindow, visibleReview } from './focusGraph';
@@ -27,6 +28,23 @@ export function ScopeToggle({ scope, onScope }) {
     <Button type="button" variant={scope === 'all' ? 'default' : 'outline'} aria-pressed={scope === 'all'} onClick={() => onScope('all')}>All decisions</Button>
     <Button type="button" variant={scope === 'one' ? 'default' : 'outline'} aria-pressed={scope === 'one'} onClick={() => onScope('one')}>One decision</Button>
   </div>;
+}
+
+/** Graph / List (WEB-REFINE-EFFECTS-1): two views of the same nodes and links; the graph stays mounted while hidden. */
+export function DisplayToggle({ display, onDisplay }) {
+  if (!onDisplay) return null;
+  return <div className="de-scope de-display" role="group" aria-label="Show as">
+    <Button type="button" size="sm" variant={display === 'graph' ? 'default' : 'outline'} aria-pressed={display === 'graph'} onClick={() => onDisplay('graph')}>Graph</Button>
+    <Button type="button" size="sm" variant={display === 'list' ? 'default' : 'outline'} aria-pressed={display === 'list'} onClick={() => onDisplay('list')}>List</Button>
+  </div>;
+}
+
+/** The canvas, kept mounted (zoom and pan survive) and hidden while the list shows the same rows. */
+export function GraphOrList({ display = 'graph', canvas, list }) {
+  return <>
+    <div className="de-graph-pane" hidden={display === 'list'}>{canvas}</div>
+    {display === 'list' && <div className="de-list-pane">{list}</div>}
+  </>;
 }
 
 function plural(n, word) {
@@ -81,12 +99,13 @@ function useMapDate(map) {
 // 3. The map
 // =============================================================================
 
-function MapSidebar({ proposal, draft, commit, review, onScope, summary, legend }) {
+function MapSidebar({ proposal, draft, commit, review, onScope, summary, legend, labels, onSelect }) {
   return <div className="de-sidebar">
     <HostSlot>{typeof proposal === 'function' ? proposal({ today: summary.date === summary.today }) : proposal}</HostSlot>
     {draft && summary.date === summary.today && <CommitBar effects={draft} unsettled={commit.unsettled} review={review}
       busy={commit.busy} onCancel={commit.cancel} onConflict={() => onScope?.('one')}
-      onSave={commit.onSave} drops={commit.drops} dropChoices={commit.dropChoices} onReplaceAnyway={commit.replaceAnyway} />}
+      onSave={commit.onSave} drops={commit.drops} dropChoices={commit.dropChoices} onReplaceAnyway={commit.replaceAnyway}
+      labels={labels} onSelect={onSelect} />}
     {commit.error && <p role="alert">{commit.error}</p>}
     <ResultCard {...summary} review={review} />
     <EffectsLegend keys={legend} />
@@ -107,7 +126,7 @@ function useMapCommit(draft, actions, today, panels) {
   };
 }
 
-export default function DecisionMap({ map, draft, actions = {}, className = '', theme, mode, proposal, toggle, onScope, heading }) {
+export default function DecisionMap({ map, draft, actions = {}, className = '', theme, mode, proposal, toggle, onScope, heading, display = 'graph', onDisplay }) {
   const { applyTheme, style } = useThemeStyle(theme, mode);
   const time = useMapDate(map);
   const [showRetired, setShowRetired] = useState(true);
@@ -119,6 +138,8 @@ export default function DecisionMap({ map, draft, actions = {}, className = '', 
   const effects = mapEffects(map, today ? draft : null);
   const review = today ? visibleReview(effects) : [];
   const decisions = nodes.filter(n => !draft || n.id !== draft.focus);
+  // Names for the draft summary: the map's decisions, then the draft's own preview (WEB-REFINE-EFFECTS-1).
+  const labels = useMemo(() => new Map([...map.data.nodes, ...(draft?.data?.nodes || [])].map(n => [n.id, n.label])), [map, draft]);
   function select(id) {
     if (draft && id === draft.focus) onScope?.('one');
     else actions.onFocusDecision?.(id);
@@ -128,15 +149,19 @@ export default function DecisionMap({ map, draft, actions = {}, className = '', 
       All decisions · {mapCountLabel(map.map, map.data.nodes.length)}{draft && today ? ' · with your draft' : ''}</EffectsHeading>
       <div className="de-header-tools">{toggle}</div></header>
     <MapSidebar proposal={proposal} draft={draft} commit={commit} review={review} onScope={onScope}
-      summary={{ nodes: decisions, links, date: time.date, today: time.today }} legend={mapLegendKeys(map, draft)} />
+      summary={{ nodes: decisions, links, date: time.date, today: time.today }} legend={mapLegendKeys(map, draft)}
+      labels={labels} onSelect={select} />
     <div className="de-frame">
       <div className="de-frame-heading"><span data-map-count={decisions.length} data-map-links={links.length}>
         {plural(decisions.length, 'decision')} · {plural(links.length, 'link')}{map.map?.truncated ? ' · ' + mapCountLabel(map.map) : ''}</span>
         <span>Click a decision to see its effects.</span>
-        {!today && <strong>Review and draft marks are shown for today only.</strong>}</div>
-      <EffectsCanvas nodes={nodes} dateNodes={map.data.nodes} links={links} effects={effects} date={time.date} path={[]} choices={commit.choices}
+        {!today && <strong>Review and draft marks are shown for today only.</strong>}
+        <DisplayToggle display={display} onDisplay={onDisplay} /></div>
+      <GraphOrList display={display} canvas={<EffectsCanvas nodes={nodes} dateNodes={map.data.nodes} links={links} effects={effects} date={time.date} path={[]} choices={commit.choices}
         extras={[]} groups maxFit={MAX_FIT} onSelect={select} onConflict={() => onScope?.('one')} onSuggestion={() => {}}
-        empty="No decisions were made yet on this date." />
+        empty="No decisions were made yet on this date." />}
+        list={<EffectsList nodes={nodes} dateNodes={map.data.nodes} links={links} effects={effects} date={time.date}
+          choices={commit.choices} onSelect={select} empty="No decisions were made yet on this date." />} />
     </div>
     <RulesSlider first={time.first} loadingRange={false} today={time.today} drawnDate={time.date} pending={false}
       date={time.date} showRetired={showRetired} marks={map.data.nodes} retiredLabel="Show replaced" onDate={time.choose} onRetired={setShowRetired}

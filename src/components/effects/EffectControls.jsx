@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Button, Checkbox, Input } from './ui';
-import { cardDateFormatter, formatDate, FreshnessChip, nodeState, reviewLabel } from './EffectsCanvas';
+import { cardDateFormatter, clipLabel, formatDate, FreshnessChip, nodeState, reviewLabel } from './EffectsCanvas';
 
 const dayMs = 86400000;
 const day = date => Date.parse(date + 'T00:00:00Z') / dayMs;
@@ -185,7 +185,23 @@ function nextStep(effects, unsettled, review, onSave, canSave, dropsOpen) {
   return 'Save this decision to put it in force.';
 }
 
-export function CommitBar({ effects, unsettled, review, onConflict, onSave, onCancel, busy, drops = [], dropChoices = {}, onReplaceAnyway }) {
+/** The decisions the draft would replace and send to review, by name, each a button to that decision
+ *  (WEB-REFINE-EFFECTS-1). Only what the preview lists: nothing here says another decision is unaffected. */
+function ChangeNames({ effects, review, labels, onSelect }) {
+  if (!labels) return null;
+  const name = id => labels.get(id) || id;
+  const pick = id => <Button variant="link" size="sm" className="de-name" data-select={id} disabled={!onSelect}
+    onClick={() => onSelect?.(id)} title={name(id)}>{clipLabel(name(id), 120)}</Button>;
+  return <>
+    {effects.replaces.length > 0 && <div className="de-names"><small>Would replace</small>
+      <ul>{effects.replaces.map(id => <li key={id}>{pick(id)}</li>)}</ul></div>}
+    {review.length > 0 && <div className="de-names"><small>Would need review</small>
+      <ul>{review.map(r => <li key={r.id}>{pick(r.id)}
+        <span className="de-meta">R{r.hop} · depends on {pick(r.via)}</span></li>)}</ul></div>}
+  </>;
+}
+
+export function CommitBar({ effects, unsettled, review, onConflict, onSave, onCancel, busy, drops = [], dropChoices = {}, onReplaceAnyway, labels, onSelect }) {
   const conflicts = unsettled.length;
   const check = effects.conflict_check;
   const canSave = checkAllowsSave(check);
@@ -198,6 +214,7 @@ export function CommitBar({ effects, unsettled, review, onConflict, onSave, onCa
   return <footer className="de-commit" aria-label="Commit bar">
     <h3>What would change</h3>
     <strong>{summary} · {effects.replaces.length} replaced · {review.length} to review</strong>
+    <ChangeNames effects={effects} review={review} labels={labels} onSelect={onSelect} />
     <p className="de-coverage">{coverageMessage(check, effects.replaces.length > 0)}</p>
     {drops.map(d => <DropCard key={d.id} drop={d} label={d.label} chosen={!!dropChoices[d.id]}
       onReplace={onSave && canSave ? onReplaceAnyway : null} onCancel={onCancel} busy={busy} />)}

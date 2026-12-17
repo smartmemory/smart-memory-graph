@@ -171,3 +171,26 @@ export function packedLayout(nodes, links, sizeOf, aspect = 1.8) {
     areas: () => [...areas.values()],
   };
 }
+
+// =============================================================================
+// 5. Small maps (WEB-REFINE-EFFECTS-1)
+// =============================================================================
+// A map of at most SMALL_MAP decisions is drawn as one dependency graph, the area named on each card instead of a box
+// around it: with boxes, a link between two areas could pass behind a card of a third. Larger maps keep the boxes.
+
+export const SMALL_MAP = 6;
+
+export function dependencyLayout(nodes, links, sizeOf) {
+  const graph = new dagre.graphlib.Graph({ multigraph: true });
+  graph.setGraph({ rankdir: 'LR', ranksep: 46, nodesep: 30, marginx: 22, marginy: TOP });
+  graph.setDefaultEdgeLabel(() => ({}));
+  nodes.forEach(n => graph.setNode(n.id, sizeOf(n)));
+  links.forEach((link, i) => graph.setEdge(link.source, link.target,
+    { width: Math.max(32, String(link.label || '').length * 7 + 12), height: 22, labelpos: 'c' }, String(i)));
+  dagre.layout(graph);
+  return {
+    graph: () => graph.graph(),
+    node: id => graph.node(id),
+    edge: (source, target, name) => graph.edge(source, target, name),
+  };
+}
