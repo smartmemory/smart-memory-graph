@@ -37,6 +37,20 @@ export async function hydrateStreamedNote(adapter, node) {
   }
 }
 
+/**
+ * Request generation for hydration reads (review r2 M2). `begin()` starts a read and supersedes every earlier one;
+ * `invalidate()` supersedes all pending reads (adapter or scope change, unmount). A result is applied only while
+ * `isCurrent(token)`, so an older response can never overwrite a newer one or outlive an adapter change.
+ */
+export function createHydrationGuard() {
+  let generation = 0;
+  return {
+    begin: () => ++generation,
+    invalidate: () => { generation += 1; },
+    isCurrent: (token) => token === generation,
+  };
+}
+
 /** Merge a hydration result into the node currently shown, only if it is still the same node. */
 export function applyNoteHydration(current, id, result) {
   if (!current || current.id !== id || !result) return current;

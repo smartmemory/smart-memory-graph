@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { applyNoteHydration, hydrateStreamedNote, needsNoteHydration } from '../core/noteHydration';
+import { applyNoteHydration, createHydrationGuard, hydrateStreamedNote, needsNoteHydration } from '../core/noteHydration';
 import { LAYOUT_OPTIONS } from '../core/constants';
 import { MEMORY_TYPE_SET } from '../core/graphColors';
 import { graphNodeToCyElement } from '../internal/cytoscapeConvert';
@@ -163,7 +163,10 @@ export function useGraphInteraction({
     if (selectedIdRef.current !== id) viewRef.current++;
     selectedIdRef.current = id;
   };
-  useEffect(() => () => { snapshotRequest.current++; }, [adapter]);
+  // Note-text hydration reads (M2): a newer read, or an adapter change, drops every older pending result.
+  const hydrationGuard = useRef(null);
+  if (!hydrationGuard.current) hydrationGuard.current = createHydrationGuard();
+  useEffect(() => () => { snapshotRequest.current++; hydrationGuard.current.invalidate(); }, [adapter]);
   const [timeTravelOpen, setTimeTravelOpen] = useState(!!urlState?.asOfTime);
   const [asOfTime, setAsOfTime] = useState(null);
   const [timeTravelLoading, setTimeTravelLoading] = useState(false);
@@ -175,6 +178,7 @@ export function useGraphInteraction({
   // Single click: select node + highlight neighbors + open detail panel
   const selectNode = useCallback((nodeData) => {
     noteSelection(nodeData.id);
+    const hydrationToken = hydrationGuard.current.begin();
     setExpandStatus(null);
     setSelectedNode(nodeData);
     setDetailPanelOpen(true);
@@ -184,7 +188,7 @@ export function useGraphInteraction({
     if (needsNoteHydration(nodeData, adapter)) {
       const id = nodeData.id;
       hydrateStreamedNote(adapter, nodeData).then((result) => {
-        if (selectedIdRef.current !== id) return;
+        if (selectedIdRef.current !== id || !hydrationGuard.current.isCurrent(hydrationToken)) return;
         setSelectedNode((current) => applyNoteHydration(current, id, result));
       });
     }

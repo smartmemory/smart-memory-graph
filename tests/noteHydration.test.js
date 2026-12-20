@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { applyNoteHydration, hydrateStreamedNote, needsNoteHydration } from '../src/core/noteHydration';
+import { applyNoteHydration, createHydrationGuard, hydrateStreamedNote, needsNoteHydration } from '../src/core/noteHydration';
 import { eventToGraphNode } from '../src/core/eventTransform';
 
 // BUG-PROGRESS-STREAM-NOTE-TEXT-AFTER-DELETE-1 r2 (review L1): a streamed note carries no text; selection reads it by id.
@@ -45,5 +45,62 @@ describe('streamed note hydration', () => {
     const { readFileSync } = await import('node:fs');
     const src = readFileSync(new URL('../src/hooks/useGraphInteraction.js', import.meta.url), 'utf8');
     expect(src).toMatch(/hydrateStreamedNote\(adapter, nodeData\)/);
+  });
+
+  it('the hook creates one guard, begins a read per selection, checks it, and invalidates on adapter change', async () => {
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync(new URL('../src/hooks/useGraphInteraction.js', import.meta.url), 'utf8');
+    expect(src).toMatch(/createHydrationGuard\(\)/);
+    expect(src).toMatch(/hydrationGuard\.current\.begin\(\)/);
+    expect(src).toMatch(/hydrationGuard\.current\.isCurrent\(hydrationToken\)/);
+    expect(src).toMatch(/\[adapter\]\);/);
+    expect(src).toMatch(/hydrationGuard\.current\.invalidate\(\)/);
+  });
+});
+
+// The hook's selection flow, step for step (begin a token, read, apply only while current), with held responses.
+function selection(guard, adapter, node, shown) {
+  const token = guard.begin();
+  return hydrateStreamedNote(adapter, node).then((result) => {
+    if (!guard.isCurrent(token)) return;
+    shown.node = applyNoteHydration(shown.node, node.id, result);
+  });
+}
+const deferred = () => { let resolve, reject; const promise = new Promise((a, b) => { resolve = a; reject = b; }); return { promise, resolve, reject }; };
+
+describe('hydration request generation (review r2 M2)', () => {
+  it('a newer 404 is never overwritten by an older success', async () => {
+    const guard = createHydrationGuard();
+    const first = deferred();
+    const second = deferred();
+    const answers = [first, second];
+    const adapter = { getMemory: () => answers.shift().promise };
+    const shown = { node: { ...streamed } };
+    const a = selection(guard, adapter, streamed, shown);
+    const b = selection(guard, adapter, streamed, shown);
+    second.reject(Object.assign(new Error('Not found'), { status: 404 }));
+    await b;
+    expect(shown.node).toMatchObject({ content: '', gone: true });
+    first.resolve({ item: { content: 'previously read text' } });
+    await a;
+    expect(shown.node).toMatchObject({ content: '', gone: true });
+  });
+
+  it('an old adapter response is dropped after an adapter change (invalidate)', async () => {
+    const guard = createHydrationGuard();
+    const held = deferred();
+    const shown = { node: { ...streamed } };
+    const a = selection(guard, { getMemory: () => held.promise }, streamed, shown);
+    guard.invalidate();
+    held.resolve({ item: { content: 'text from the old context' } });
+    await a;
+    expect(shown.node.content).toBe('');
+  });
+
+  it('control: the latest read with no newer one still applies', async () => {
+    const guard = createHydrationGuard();
+    const shown = { node: { ...streamed } };
+    await selection(guard, { getMemory: async () => ({ item: { content: 'hello' } }) }, streamed, shown);
+    expect(shown.node).toMatchObject({ content: 'hello', gone: false });
   });
 });
