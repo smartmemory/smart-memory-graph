@@ -257,6 +257,11 @@ export default function DetailPanel({ node, rippleCanvas, edges = [], onClose, o
           </button>
         )}
 
+        {/* A streamed note whose scoped read answered "not found": deleted, never its old text. */}
+        {node.gone && (
+          <p className="text-xs text-muted-foreground dark:text-slate-400" data-testid="detail-note-gone">This note was deleted.</p>
+        )}
+
         {/* Content */}
         {node.content && (
           <section>

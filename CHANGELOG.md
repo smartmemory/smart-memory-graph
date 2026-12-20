@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased - Streamed notes read their text on selection (BUG-PROGRESS-STREAM-NOTE-TEXT-AFTER-DELETE-1 r2, 2026-12-20)
+
+- fix: progress events carry a note's id, type and length only (service r1), so a note that reached the graph through the live stream had an empty detail panel. Selecting such a memory node now reads it once through the host adapter's scoped `getMemory(id)` (`src/core/noteHydration.js`); a note that was deleted (404 or no item) shows "This note was deleted." and never its old text; any other read failure logs one console warning naming the id and leaves the node as it was. A late answer for a node that is no longer selected is dropped.
+
 ## Unreleased - Effects: Graph or List, small maps by dependency, named draft changes (WEB-REFINE-EFFECTS-1, 2026-12-18)
 
 - feat: `DecisionEffects` adds a Graph / List toggle for both scopes (`display`, `onDisplay` props; controlled when the host passes `display`). With no host choice it opens on List at 650 px wide or less and Graph above. Both views are drawn from the same nodes and links at the chosen date, so a switch never refetches and keeps the selection, zoom, draft, review marks and date.

@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
+import { applyNoteHydration, hydrateStreamedNote, needsNoteHydration } from '../core/noteHydration';
 import { LAYOUT_OPTIONS } from '../core/constants';
 import { MEMORY_TYPE_SET } from '../core/graphColors';
 import { graphNodeToCyElement } from '../internal/cytoscapeConvert';
@@ -179,7 +180,15 @@ export function useGraphInteraction({
     setDetailPanelOpen(true);
     cytoscape.selectNode(nodeData.id);
     setConnectedEdges(cytoscape.getConnectedEdges(nodeData.id));
-  }, [cytoscape.selectNode, cytoscape.getConnectedEdges]);
+    // A note streamed in by a progress event has no text; read it once through the scoped read (a deleted note shows as gone).
+    if (needsNoteHydration(nodeData, adapter)) {
+      const id = nodeData.id;
+      hydrateStreamedNote(adapter, nodeData).then((result) => {
+        if (selectedIdRef.current !== id) return;
+        setSelectedNode((current) => applyNoteHydration(current, id, result));
+      });
+    }
+  }, [cytoscape.selectNode, cytoscape.getConnectedEdges, adapter]);
 
   const handleNodeClick = useCallback((nodeData) => {
     selectNode(nodeData);
