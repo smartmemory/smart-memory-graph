@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased - Effects: no "Replace the old rule" that can only fail (BUG-WEB-EFFECTS-REPLACE-BUTTON-CAN-ONLY-FAIL-1, 2026-12-23)
+
+- feat: `DecisionEffects` takes an optional `replaceBlock(effects, choices, conflictId)` prop returning `{ text, takeBack }` or null. When it returns an object the conflict card shows `text` in place of "Replace the old rule", with "Take back that choice" when `takeBack` names other clashes. Without the prop nothing changes.
+
 ## Unreleased - Streamed notes read their text on selection (BUG-PROGRESS-STREAM-NOTE-TEXT-AFTER-DELETE-1 r2, 2026-12-20)
 
 - fix: progress events carry a note's id, type and length only (service r1), so a note that reached the graph through the live stream had an empty detail panel. Selecting such a memory node now reads it once through the host adapter's scoped `getMemory(id)` (`src/core/noteHydration.js`); a note that was deleted (404 or no item) shows "This note was deleted." and never its old text; any other read failure logs one console warning naming the id and leaves the node as it was. A late answer for a node that is no longer selected is dropped.

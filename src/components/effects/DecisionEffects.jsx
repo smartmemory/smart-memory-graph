@@ -39,7 +39,7 @@ function canvasPills(overflow, byId, effects, today, openPanel) {
 
 function DetailDrawer({ data, effects, actions, model }) {
   const { panel, byId, today, date, opener, closePanel, setPath, choices, busy, draft,
-    policyKnown, resolve, cancel, focus, branchesByHop, related } = model;
+    policyKnown, resolve, takeBack, cancel, focus, branchesByHop, related } = model;
   const selected = byId.get(panel?.id);
   const conflict = effects.conflicts.find(c => c.id === panel?.id);
   const suggestions = panel?.kind === 'link'
@@ -64,6 +64,7 @@ function DetailDrawer({ data, effects, actions, model }) {
         </li>)}</ul></section>}
       {panel.kind === 'conflict' && conflict && <ConflictCard key={panel.id} focus={focus} partner={selected || { label: conflict.id }}
         conflict={conflict} proposed={effects.phase === 'draft'} choice={conflict.resolution || choices[conflict.id]} busy={busy}
+        noReplace={model.replaceBlock?.(effects, choices, conflict.id)} onTakeBack={takeBack}
         onResolve={!conflict.resolution && !isDropConflict(effects, conflict.id) && draft && policyKnown && checkAllowsSave(effects.conflict_check) && actions.onCommit ? resolve : null} onCancel={cancel} />}
       {panel.kind === 'overflow' && <section className="de-detail"><h3>Branches at hop {panel.id}</h3>
         <ul>{Array.from(branchesByHop.get(panel.id) || [], ([id, count]) =>
@@ -141,11 +142,11 @@ function Sidebar({ model, effects, actions, proposal }) {
   </div>;
 }
 
-function OneDecision({ data: initialData, effects: initialEffects, actions = {}, className = '', theme, mode, proposal, toggle, heading, display, onDisplay }) {
+function OneDecision({ data: initialData, effects: initialEffects, actions = {}, className = '', theme, mode, proposal, toggle, heading, display, onDisplay, replaceBlock }) {
   const { applyTheme, style } = useThemeStyle(theme, mode);
   const history = useRulesHistory(initialData, initialEffects, actions.onReadHistory, actions.onHistoryWarning);
   const { data, effects, selection } = history;
-  const model = useEffectsModel(data, effects, actions, history);
+  const model = { ...useEffectsModel(data, effects, actions, history), replaceBlock };
   const { focus, nodes, panel, closePanel, today, select, setPath } = model;
   if (!focus) return <p role="status">Decision effects unavailable: the focus is missing.</p>;
   return <section ref={applyTheme} style={style} className={'de-view ' + className} aria-label="Decision effects" onKeyDown={e => {
