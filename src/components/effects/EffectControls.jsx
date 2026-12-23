@@ -63,24 +63,19 @@ export function RulesSlider({ first, loadingRange, today, drawnDate, pending, da
   </div>;
 }
 
-// BUG-WEB-EFFECTS-REPLACE-BUTTON-CAN-ONLY-FAIL-1: the commit retires one rule at most and never replaces beside a
-// scoped keep (core decisions/effects.py commit), so "Replace" is not offered where the save could only be refused.
+// BUG-WEB-EFFECTS-REPLACE-BUTTON-CAN-ONLY-FAIL-1: the commit retires one rule at most (core decisions/effects.py
+// commit), so a draft that already replaces a rule is not offered "Replace" for another one.
 const NO_REPLACE = {
-  draft: 'This draft already replaces a rule, so make a second draft for this one, or keep both with a scope (then no rule is retired).',
+  draft: 'This draft already replaces a rule, so make a second draft for the other one, or keep both with a scope (then neither rule is retired).',
   choice: 'You already chose to replace another rule and one draft can replace only one, so make a second draft for this one or take that choice back (a scope here cannot be saved beside that Replace).',
-  scoped: 'You chose to keep another rule with a scope and that save cannot also replace a rule, so keep this one with a scope too or take that choice back.',
 };
 
 /** Why `Replace the old rule` cannot be saved for this clash, or null when it can. `ids` are the other clashes whose
  *  answer blocks it, so the card can take those answers back. */
 export function replaceBlock(effects, choices, id) {
   if ((effects.replaces || []).some(other => other !== id)) return { reason: 'draft', ids: [] };
-  const others = (effects.conflicts || []).filter(c => c.id !== id && choices[c.id]);
-  for (const [reason, answers] of [['choice', ['replace']], ['scoped', ['scoped', 'keep_both_scoped']]]) {
-    const ids = others.filter(c => answers.includes(choices[c.id].choice)).map(c => c.id);
-    if (ids.length) return { reason, ids };
-  }
-  return null;
+  const ids = (effects.conflicts || []).filter(c => c.id !== id && choices[c.id]?.choice === 'replace').map(c => c.id);
+  return ids.length ? { reason: 'choice', ids } : null;
 }
 
 export function ConflictCard({ focus, partner, conflict, proposed, choice, noReplace, onTakeBack, onResolve, onCancel, busy }) {
