@@ -63,7 +63,27 @@ export function RulesSlider({ first, loadingRange, today, drawnDate, pending, da
   </div>;
 }
 
-export function ConflictCard({ focus, partner, conflict, proposed, choice, onResolve, onCancel, busy }) {
+// BUG-WEB-EFFECTS-REPLACE-BUTTON-CAN-ONLY-FAIL-1: the commit retires one rule at most and never replaces beside a
+// scoped keep (core decisions/effects.py commit), so "Replace" is not offered where the save could only be refused.
+const NO_REPLACE = {
+  draft: 'This draft already replaces a rule, so make a second draft for this one, or keep both with a scope (then no rule is retired).',
+  choice: 'You already chose to replace another rule and one draft can replace only one, so make a second draft for this one or take that choice back (a scope here cannot be saved beside that Replace).',
+  scoped: 'You chose to keep another rule with a scope and that save cannot also replace a rule, so keep this one with a scope too or take that choice back.',
+};
+
+/** Why `Replace the old rule` cannot be saved for this clash, or null when it can. `ids` are the other clashes whose
+ *  answer blocks it, so the card can take those answers back. */
+export function replaceBlock(effects, choices, id) {
+  if ((effects.replaces || []).some(other => other !== id)) return { reason: 'draft', ids: [] };
+  const others = (effects.conflicts || []).filter(c => c.id !== id && choices[c.id]);
+  for (const [reason, answers] of [['choice', ['replace']], ['scoped', ['scoped', 'keep_both_scoped']]]) {
+    const ids = others.filter(c => answers.includes(choices[c.id].choice)).map(c => c.id);
+    if (ids.length) return { reason, ids };
+  }
+  return null;
+}
+
+export function ConflictCard({ focus, partner, conflict, proposed, choice, noReplace, onTakeBack, onResolve, onCancel, busy }) {
   const [scope, setScope] = useState(choice?.scope || '');
   return <section className="de-detail de-conflict-card" aria-label="Conflict details">
     <h3>Conflict</h3>
@@ -74,8 +94,10 @@ export function ConflictCard({ focus, partner, conflict, proposed, choice, onRes
     </div>
     <p><b>Why they clash:</b> {conflict.why}</p><FreshnessChip result={conflict.freshness} />
     {onResolve && <fieldset className="de-choices" disabled={busy}>
-      <div><Button variant="outline" onClick={() => onResolve({ choice: 'replace' })}>Replace the old rule</Button>
-        <p>When the new decision takes effect, the old rule is retired.</p></div>
+      {noReplace ? <div><p data-testid="no-replace">{NO_REPLACE[noReplace.reason]}</p>
+        {!!noReplace.ids.length && <Button variant="outline" onClick={() => onTakeBack(noReplace.ids)}>Take back that choice</Button>}</div>
+        : <div><Button variant="outline" onClick={() => onResolve({ choice: 'replace' })}>Replace the old rule</Button>
+          <p>When the new decision takes effect, the old rule is retired.</p></div>}
       <div><Button variant="outline" disabled={!scope.trim()} onClick={() => onResolve({ choice: 'scoped', scope: scope.trim() })}>Keep both with a scope</Button>
         <p>Both rules stay in force. The new decision applies only within the scope you enter.</p>
         <label>Scope <Input value={scope} placeholder="Where does the new decision apply?"

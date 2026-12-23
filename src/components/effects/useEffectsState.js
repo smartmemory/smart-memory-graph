@@ -81,9 +81,14 @@ export function useCommit(effects, actions, draft, policyKnown, panel, closePane
     setChoices(next);
     closePanel();
   }
+  function takeBack(ids) {
+    const next = Object.assign(Object.create(null), choices);
+    for (const id of ids) delete next[id];
+    setChoices(next);
+  }
   function replaceAnyway(id) {
     setDropChoices(Object.assign(Object.create(null), dropChoices, { [id]: true }));
   }
-  return { choices, dropChoices, busy, error, cancel, resolve, commit, replaceAnyway };
+  return { choices, dropChoices, busy, error, cancel, resolve, takeBack, commit, replaceAnyway };
 }
 

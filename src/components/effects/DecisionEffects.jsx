@@ -3,7 +3,7 @@ import { isDropConflict, unsettledConflicts, useCommit, usePanel, useThemeStyle 
 import DecisionMap, { DisplayToggle, GraphOrList, ScopeToggle } from './DecisionMap';
 import EffectsList from './EffectsList';
 import EffectsCanvas, { FreshnessChip } from './EffectsCanvas';
-import { checkAllowsSave, CommitBar, ConflictCard, DecisionCard, RulesSlider } from './EffectControls';
+import { checkAllowsSave, CommitBar, ConflictCard, DecisionCard, replaceBlock, RulesSlider } from './EffectControls';
 import { focusWindow, graphLinks, visibleReview } from './focusGraph';
 import SuggestedLinkActions from './SuggestedLinkActions';
 import EffectsLegend from './EffectsLegend';
@@ -39,7 +39,7 @@ function canvasPills(overflow, byId, effects, today, openPanel) {
 
 function DetailDrawer({ data, effects, actions, model }) {
   const { panel, byId, today, date, opener, closePanel, setPath, choices, busy, draft,
-    policyKnown, resolve, cancel, focus, branchesByHop, related } = model;
+    policyKnown, resolve, takeBack, cancel, focus, branchesByHop, related } = model;
   const selected = byId.get(panel?.id);
   const conflict = effects.conflicts.find(c => c.id === panel?.id);
   const suggestions = panel?.kind === 'link'
@@ -64,6 +64,7 @@ function DetailDrawer({ data, effects, actions, model }) {
         </li>)}</ul></section>}
       {panel.kind === 'conflict' && conflict && <ConflictCard key={panel.id} focus={focus} partner={selected || { label: conflict.id }}
         conflict={conflict} proposed={effects.phase === 'draft'} choice={conflict.resolution || choices[conflict.id]} busy={busy}
+        noReplace={replaceBlock(effects, choices, conflict.id)} onTakeBack={takeBack}
         onResolve={!conflict.resolution && !isDropConflict(effects, conflict.id) && draft && policyKnown && checkAllowsSave(effects.conflict_check) && actions.onCommit ? resolve : null} onCancel={cancel} />}
       {panel.kind === 'overflow' && <section className="de-detail"><h3>Branches at hop {panel.id}</h3>
         <ul>{Array.from(branchesByHop.get(panel.id) || [], ([id, count]) =>

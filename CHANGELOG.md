@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased - Effects: no "Replace the old rule" that can only fail (BUG-WEB-EFFECTS-REPLACE-BUTTON-CAN-ONLY-FAIL-1, 2026-12-23)
+
+- fix: the conflict card no longer offers "Replace the old rule" where the commit would refuse it (the draft already replaces another rule, or another clash is answered Replace or keep with a scope). It says why, and "Take back that choice" clears the blocking answers.
+
 ## Unreleased - Streamed notes read their text on selection (BUG-PROGRESS-STREAM-NOTE-TEXT-AFTER-DELETE-1 r2, 2026-12-20)
 
 - fix: progress events carry a note's id, type and length only (service r1), so a note that reached the graph through the live stream had an empty detail panel. Selecting such a memory node now reads it once through the host adapter's scoped `getMemory(id)` (`src/core/noteHydration.js`); a note that was deleted (404 or no item) shows "This note was deleted." and never its old text; any other read failure logs one console warning naming the id and leaves the node as it was. A late answer for a node that is no longer selected is dropped.
