@@ -63,21 +63,8 @@ export function RulesSlider({ first, loadingRange, today, drawnDate, pending, da
   </div>;
 }
 
-// BUG-WEB-EFFECTS-REPLACE-BUTTON-CAN-ONLY-FAIL-1: the commit retires one rule at most (core decisions/effects.py
-// commit), so a draft that already replaces a rule is not offered "Replace" for another one.
-const NO_REPLACE = {
-  draft: 'This draft already replaces a rule, so make a second draft for the other one, or keep both with a scope (then neither rule is retired).',
-  choice: 'You already chose to replace another rule and one draft can replace only one, so make a second draft for this one or take that choice back (a scope here cannot be saved beside that Replace).',
-};
-
-/** Why `Replace the old rule` cannot be saved for this clash, or null when it can. `ids` are the other clashes whose
- *  answer blocks it, so the card can take those answers back. */
-export function replaceBlock(effects, choices, id) {
-  if ((effects.replaces || []).some(other => other !== id)) return { reason: 'draft', ids: [] };
-  const ids = (effects.conflicts || []).filter(c => c.id !== id && choices[c.id]?.choice === 'replace').map(c => c.id);
-  return ids.length ? { reason: 'choice', ids } : null;
-}
-
+// `noReplace` ({ text, takeBack }) comes from the host's optional `replaceBlock`: the sentence that stands where
+// "Replace the old rule" would, and the ids of the other clashes whose answer can be taken back.
 export function ConflictCard({ focus, partner, conflict, proposed, choice, noReplace, onTakeBack, onResolve, onCancel, busy }) {
   const [scope, setScope] = useState(choice?.scope || '');
   return <section className="de-detail de-conflict-card" aria-label="Conflict details">
@@ -89,8 +76,8 @@ export function ConflictCard({ focus, partner, conflict, proposed, choice, noRep
     </div>
     <p><b>Why they clash:</b> {conflict.why}</p><FreshnessChip result={conflict.freshness} />
     {onResolve && <fieldset className="de-choices" disabled={busy}>
-      {noReplace ? <div><p data-testid="no-replace">{NO_REPLACE[noReplace.reason]}</p>
-        {!!noReplace.ids.length && <Button variant="outline" onClick={() => onTakeBack(noReplace.ids)}>Take back that choice</Button>}</div>
+      {noReplace ? <div><p data-testid="no-replace">{noReplace.text}</p>
+        {!!noReplace.takeBack?.length && <Button variant="outline" onClick={() => onTakeBack(noReplace.takeBack)}>Take back that choice</Button>}</div>
         : <div><Button variant="outline" onClick={() => onResolve({ choice: 'replace' })}>Replace the old rule</Button>
           <p>When the new decision takes effect, the old rule is retired.</p></div>}
       <div><Button variant="outline" disabled={!scope.trim()} onClick={() => onResolve({ choice: 'scoped', scope: scope.trim() })}>Keep both with a scope</Button>

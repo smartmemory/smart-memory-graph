@@ -2,7 +2,7 @@
 
 ## Unreleased - Effects: no "Replace the old rule" that can only fail (BUG-WEB-EFFECTS-REPLACE-BUTTON-CAN-ONLY-FAIL-1, 2026-12-23)
 
-- fix: the conflict card no longer offers "Replace the old rule" where the commit would refuse it (the draft already replaces another rule, or another clash is answered Replace). It says why, and "Take back that choice" clears the blocking answer.
+- feat: `DecisionEffects` takes an optional `replaceBlock(effects, choices, conflictId)` prop returning `{ text, takeBack }` or null. When it returns an object the conflict card shows `text` in place of "Replace the old rule", with "Take back that choice" when `takeBack` names other clashes. Without the prop nothing changes.
 
 ## Unreleased - Streamed notes read their text on selection (BUG-PROGRESS-STREAM-NOTE-TEXT-AFTER-DELETE-1 r2, 2026-12-20)
 
