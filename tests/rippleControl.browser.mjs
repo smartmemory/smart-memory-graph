@@ -9,6 +9,8 @@ const { chromium } = createRequire(import.meta.url)('playwright-core');
 const focus = 'schedule';
 const previous = 'old';
 const decision = id => ({ id, memory_type: 'decision', label: id, status: 'active' });
+const effectsPath = '/memory/decisions/' + focus + '/effects';
+const noteText = 'Visits follow the weekly schedule';
 const graph = { nodes: [focus, previous, 'review', 'conflict', 'unrelated'].map(decision),
   edges: [{ source: focus, target: previous, type: 'SUPERSEDES' }] };
 const data = { nodes: [{ id: focus, hop: 0 }, { id: previous, hop: 5, retirement: 'replaced' }, { id: 'away', hop: 1 },
@@ -22,13 +24,18 @@ test('show, replay and clear a selected decision ripple from the keyboard', asyn
   const page = await browser.newPage({ viewport: { width: 1300, height: 1000 } });
   const errors = [];
   page.on('pageerror', err => errors.push(err.message));
-  let reads = 0, reply;
+  let reads = 0, noteReads = 0, reply;
   const replies = [];
   await page.route('**/*', async route => {
     const url = new URL(route.request().url());
     if (url.pathname === '/') return route.fulfill({ contentType: 'text/html', body: '<main></main>' });
     if (url.pathname === '/memory/graph/full') return route.fulfill({ json: graph });
-    assert.equal(url.pathname, '/memory/decisions/' + focus + '/effects');
+    // Selecting a memory node that came without its text reads that text once.
+    if (url.pathname === '/memory/' + focus) {
+      noteReads++;
+      return route.fulfill({ json: { id: focus, memory_type: 'decision', content: noteText } });
+    }
+    if (url.pathname !== effectsPath) return refuse(route, errors);
     reads++;
     reply = replies[reads] = options => route.fulfill(options);
   });
@@ -37,6 +44,7 @@ test('show, replay and clear a selected decision ripple from the keyboard', asyn
     await replies[count](response);
   };
   await mount(page);
+  await page.getByText(noteText, { exact: true }).first().waitFor();
   const group = page.getByRole('group', { name: 'Decision ripple' });
   const show = group.getByRole('button', { name: 'Show ripple' });
   await show.focus();
@@ -60,8 +68,16 @@ test('show, replay and clear a selected decision ripple from the keyboard', asyn
   assert.equal(reads, 1);
   await checkRetryAndEmpty(group, respond);
   await checkPendingClear(group, respond, () => reads);
+  assert.equal(noteReads, 1);
   assert.deepEqual(errors, []);
 });
+
+// An assertion inside a route handler throws outside the test and kills the file, so an unexpected request is
+// refused and recorded here, and the test itself asserts that there was none.
+function refuse(route, errors) {
+  errors.push('Unexpected request: ' + route.request().url());
+  return route.abort();
+}
 
 // A host theme switch updates the in-flight or settled highlights in place.
 async function checkColors(page) {
@@ -139,12 +155,13 @@ test('clinical presentation identifies the full active rule and paints three vis
     { ...decision('dose'), label: 'Dose level 2 continues unchanged at 200 mg' },
   ];
   const edges = [...graph.edges, { source: 'dose', target: focus, type: 'DEPENDS_ON' }];
+  const errors = [];
   let reads = 0;
   await page.route('**/*', route => {
     const url = new URL(route.request().url());
     if (url.pathname === '/') return route.fulfill({ contentType: 'text/html', body: '<main></main>' });
     if (url.pathname === '/memory/graph/full') return route.fulfill({ json: { nodes, edges } });
-    assert.equal(url.pathname, '/memory/decisions/' + focus + '/effects');
+    if (url.pathname !== effectsPath) return refuse(route, errors);
     reads++;
     return route.fulfill({ json: { focus, replaces: [previous], data: {
       nodes: nodes.map(({ id }) => ({ id, hop: id === focus ? 0 : 1 })), edges,
@@ -180,4 +197,5 @@ test('clinical presentation identifies the full active rule and paints three vis
   await group.getByRole('button', { name: 'Clear' }).click();
   await group.getByRole('button', { name: 'Show ripple' }).waitFor();
   assert.equal(await page.evaluate(() => window.cy.nodes('.ripple-focus, .ripple-replaced, .ripple-affected').length), 0);
+  assert.deepEqual(errors, []);
 });
