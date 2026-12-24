@@ -81,17 +81,50 @@ function clean(seen, name) {
 // 3. The frozen lines
 // =============================================================================
 
-for (const [name, direct, second] of [['one', hop1, hop2], ['one-80', [...hop1, ...hop1.map(id => id + 'b')], [...hop2, ...hop2.map(id => id + 'b')]]]) {
-  test(`${name}: the chosen decision, all it reaches first and second are readable, and the first are all in view`, async t => {
+/** M1: every card the drawing opens with is in view at once, groups included, each group with its count and names. */
+function opening(seen, most) {
+  assert.ok(seen.boxes.length <= most, seen.boxes.length + ' cards');
+  assert.equal(seen.whole.length, seen.boxes.length, 'every card is in view');
+  // Twelve rules at once and a group on nearly each: the groups start past the edge, and the page says so.
+  if (seen.groups.length <= 6) assert.equal(seen.wholeGroups, seen.groups.length, 'every group is in view');
+  else assert.ok(seen.hints.some(h => /\d+ more to the right/.test(h)), 'says where the groups are');
+  for (const group of seen.groups) {
+    assert.match(group.says, /\d+ more|on \d+ more/);
+    assert.ok(group.says.split('\n').length >= 2, 'names in ' + group.says);
+    assert.ok(group.textPx >= 11.99 && !group.cut, group.says);
+  }
+}
+
+for (const [name, direct, folded] of [['one', hop1, 33], ['one-80', [...hop1, ...hop1.map(id => id + 'b')], 66]]) {
+  test(`${name}: opens on the chosen decision and all it reaches first, readable and in view, the rest in groups`, async t => {
     const seen = await show(name);
-    t.diagnostic(JSON.stringify({ canvas: seen.canvas, scale: seen.scale, wide: seen.wide, whole: seen.whole.length, lines: seen.lines,
+    t.diagnostic(JSON.stringify({ canvas: seen.canvas, scale: seen.scale, wide: seen.wide, cards: seen.boxes.length, groups: seen.groups.length, lines: seen.lines,
       smallest: Math.min(...seen.boxes.map(b => b.textPx)) }));
-    readable(seen, ['d01', ...direct, ...second]);
-    for (const id of ['d01', ...direct]) assert.ok(seen.whole.includes(id), id + ' is inside the opening view');
+    readable(seen, ['d01', ...direct]);
+    opening(seen, 14);
+    assert.equal(seen.groups.reduce((sum, g) => sum + Number(g.says.match(/(\d+) more/)[1]), 0), folded);
     assert.ok(seen.wide >= 0.8, 'boxes span ' + Math.round(seen.wide * 100) + '% of the canvas');
     clean(seen, name);
   });
+
+  test(`${name}: with the groups opened, all it reaches second is readable too`, async () => {
+    await show(name);
+    for (let i = 0; i < 40 && await page.locator('.de-group').count(); i++) await page.locator('.de-group').first().press('Enter');
+    readable(await measure(), name === 'one' ? hop2 : [...hop2, ...hop2.map(id => id + 'b')]);
+  });
 }
+
+test('the preview of a draft opens on the draft, the rule it touches and the first step, readable and in view, the rest in groups', async t => {
+  const seen = await show('withdraw');
+  t.diagnostic(JSON.stringify({ scale: seen.scale, wide: seen.wide, cards: seen.boxes.length, groups: seen.groups.length, smallest: Math.min(...seen.boxes.map(b => b.textPx)) }));
+  opening(seen, 14);
+  assert.equal(seen.boxes.length, 8);
+  readable(seen, seen.boxes.map(b => b.id));
+  assert.ok(seen.wide >= 0.8);
+  clean(seen, 'withdraw');
+  await button('Open all groups').click();
+  clean(await measure(), 'withdraw all open');
+});
 
 for (const name of ['all', 'all-80', 'all-areas']) {
   test(`${name}: opens readable, says where there is more, and Fit shows everything`, async t => {
@@ -117,37 +150,29 @@ test('every set, small ones and drafts included: no line through a box, no words
   }
 });
 
-test('a fold says how many and on what, opens in place, and folds again', async () => {
+test('a group says how many and beside what, opens in place, and folds again', async () => {
   const before = await show('one');
   const at = seen => seen.boxes.find(b => b.id === 'd01');
-  assert.equal(before.boxes.length, 18);
-  assert.ok(before.folds.length > 0);
-  const hidden = before.folds.map(f => Number(f.id.match(/(\d+) more depends? on this/)[1])).reduce((a, b) => a + b, 0);
-  assert.equal(hidden, 22);
-  let kept = 0;
-  for (let i = 0; i < before.folds.length; i++) {
-    const words = before.folds[i].id.slice('fold: '.length);
-    const fold = page.locator('.de-pill').nth(i);
-    await fold.focus(); // brings one that stands outside the view into it, as Tab does
-    const from = await measure();
-    await fold.click();
+  for (let i = 0; i < before.groups.length; i++) {
+    const { id, says } = before.groups[i];
+    await page.locator(`[data-fold="${id}"] button`).click();
     const open = await measure();
-    assert.ok(open.boxes.length > 18, words);
-    if (from.whole.includes('d01')) {
-      kept++;
-      assert.ok(Math.abs(at(open).left - at(from).left) < 1.5 && Math.abs(at(open).top - at(from).top) < 1.5, words + ': the chosen decision moved');
-    }
-    clean(open, words);
-    await page.locator('.de-pill[aria-expanded=true]').click();
-    assert.equal((await measure()).boxes.length, 18);
+    assert.ok(open.boxes.length > before.boxes.length, says);
+    assert.ok(Math.abs(at(open).left - at(before).left) < 1.5 && Math.abs(at(open).top - at(before).top) < 1.5, says + ': the chosen decision moved');
+    clean(open, says);
+    if (shots) await page.screenshot({ path: path.join(shots, 'one-group-' + i + '.png') });
+    const again = page.locator('.de-pill[aria-expanded=true]');
+    await again.focus();
+    await again.click();
+    const folded = await measure();
+    assert.deepEqual([folded.boxes.length, folded.groups.length], [before.boxes.length, before.groups.length]);
   }
-  assert.ok(kept >= 4, kept + ' folds opened with the chosen decision in view');
 });
 
 test('one decision with everything open: no line through a box', async () => {
   for (const name of ['one', 'one-80']) {
     await show(name);
-    await button('Open all folds').click();
+    await button('Open all groups').click();
     const seen = await measure();
     assert.equal(seen.boxes.length, name === 'one' ? 40 : 79);
     clean(seen, name + ' all open');
@@ -161,17 +186,17 @@ test('one decision with everything open: no line through a box', async () => {
 test('the chosen decision and the way a change travels are said on the page', async () => {
   const seen = await show('one');
   assert.match(await page.locator('[data-node=d01] button').innerText(), /chosen decision/i);
-  assert.match(seen.labels.map(l => l.id).join(' '), /A change here reaches these 6 first.*then these 11/);
-  const [chosen, ...rest] = ['d01', 'd02', 'd08'].map(id => seen.boxes.find(b => b.id === id));
+  assert.match(seen.labels.map(l => l.id).join(' '), /A change here reaches these 6 first.*then 33 more, in groups/);
+  const [chosen, ...rest] = ['d01', 'd02'].map(id => seen.boxes.find(b => b.id === id));
   rest.reduce((from, to) => { assert.ok(to.left > from.right, 'left to right'); return to; }, chosen);
 });
 
-test('Tab walks the boxes and folds in reading order and shows each one; Enter opens', async () => {
+test('Tab walks the boxes and groups in reading order and shows each one; Enter opens', async () => {
   const seen = await show('one');
   await page.locator('[data-node] button').first().focus();
   await page.keyboard.press('Shift+Tab');
   const walked = [];
-  for (let i = 0; i < seen.boxes.length + seen.folds.length; i++) {
+  for (let i = 0; i < seen.boxes.length + seen.groups.length; i++) {
     await page.keyboard.press('Tab');
     await settle();
     walked.push(await page.evaluate(() => {

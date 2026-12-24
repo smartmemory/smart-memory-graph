@@ -8,12 +8,13 @@
 import { placeInColumns } from './layeredColumns.js';
 import { routeLayers } from './layeredRoutes.js';
 
-export const COLUMN = 256;
+/** The width of a card: five of them, a draft and all it touches, stand side by side on a desktop canvas. */
+export const COLUMN = 232;
 /** Free space above the boxes: the zoom buttons and the column headings. */
 export const TOP = 66;
 const SIDE = 24;
 const BELOW = 22;
-const WIDEST_LANE = 170;
+const WIDEST_LANE = 220;
 const AREA = { title: 38, pad: 16 };
 const ROOM = { width: 1475, height: 720 };
 

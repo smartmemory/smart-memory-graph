@@ -4,6 +4,7 @@ import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import DecisionEffects from '../../src/components/effects/DecisionEffects.jsx';
 import forty from './effects-forty.json';
+import withdraw from './effects-withdraw.json';
 import { crowded, email, pilots, refunds, standing } from './decisionEffects';
 
 // =============================================================================
@@ -51,6 +52,8 @@ const cases = {
   'all-1': () => allOf(part('d01', ['d01'])), 'all-3': () => allOf(part('d01', THREE)), 'all-8': () => allOf(part('d01', EIGHT)),
   'all-8-areas': () => allOf(inAreas(part('d01', EIGHT))),
   leaf: () => oneOf(part('d33', ['d33', 'd22', 'd21', 'd11']), 'd33'),
+  // The page's own preview of "We withdraw the rule that all customer data is stored in the EU region." on the 40.
+  withdraw: () => ({ data: withdraw.data, effects: withdraw }),
   draft: () => recorded(email), replaces: () => recorded(pilots), replaced: () => recorded(refunds), note: () => recorded(standing), crowded: () => recorded(crowded()),
 };
 

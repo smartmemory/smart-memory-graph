@@ -1,8 +1,13 @@
-const rankByKind = { focus: 0, retiring: 1, conflict: 2, review: 3, why: 4, neighbour: 5, outside: 6 };
+const rankByKind = { focus: 0, retiring: 1, conflict: 2, review: 3, why: 4, neighbour: 5 };
 
 export function visibleReview(effects) {
   return effects.review.filter(item => item.state !== 'reviewed');
 }
+
+/** The most cards one decision opens with, and the most of them from its first step. All of them can be read at once on
+ *  a 1080p screen; more than that is grouped (folds.js). */
+const OPENING = 14;
+const FIRST_STEP = 12;
 
 // Pick the focused window before layout. Never query an adapter to fill a gap.
 // ``hidden`` holds the nodes that did not fit; ``overflow`` counts them after what the server itself left out.
@@ -27,35 +32,33 @@ export function focusWindow(data, effects, date, showRetired, path) {
     if (node.id === effects.focus) kind = 'focus';
     else if (retire.has(node.id)) kind = 'retiring';
     else if (conflicts.has(node.id)) kind = 'conflict';
-    // Ripples have no hop limit (DEMO-1204-RIPPLE-NO-HOP-LIMIT-1): a review node is drawn at any hop, within the caps.
-    else if (reviews.has(node.id)) {
-      kind = 'review';
-    } else if (why.has(node.id)) kind = 'why';
-    else if (hop > 2) kind = 'outside';
-    candidates.push({ node, kind, hop });
+    // Ripples have no hop limit (DEMO-1204-RIPPLE-NO-HOP-LIMIT-1): a review node is drawn or grouped at any hop.
+    else if (reviews.has(node.id)) kind = 'review';
+    else if (why.has(node.id)) kind = 'why';
+    // Steps from the decision in question: for a draft, from the rules it touches.
+    const step = ['focus', 'retiring', 'conflict', 'why'].includes(kind) || why.has(node.id) ? 0
+      : draft && kind === 'review' ? reviews.get(node.id).hop : Math.max(1, hop || 1);
+    candidates.push({ node, kind, hop, step });
   }
-  candidates.sort((a, b) => rankByKind[a.kind] - rankByKind[b.kind] ||
-    (a.kind === 'review' ? reviews.get(a.node.id).hop - reviews.get(b.node.id).hop : a.hop - b.hop) ||
-    (b.node.importance || 0) - (a.node.importance || 0));
+  candidates.sort((a, b) => a.step - b.step || rankByKind[a.kind] - rankByKind[b.kind] || (b.node.importance || 0) - (a.node.importance || 0));
   const nodes = [];
-  const reservedPath = new Set(candidates.filter(c => why.has(c.node.id)).map(c => c.node.id));
-  const perHop = new Map();
   let subjects = 0;
-  for (const { node, hop, kind } of candidates) {
-    const count = perHop.get(hop) || 0;
-    // Keep a provenance chain intact even when its intermediate hop is full.
-    reservedPath.delete(node.id);
-    const subjectFits = node.type !== 'entity' || subjects < 5 || why.has(node.id);
-    // What hangs on the chosen decision directly or one step further is drawn whole, within the 40; farther steps take 12.
-    const hopFits = hop <= 2 || count < 12 || why.has(node.id) || kind === 'focus';
-    if (kind !== 'outside' && subjectFits && hopFits && nodes.length + reservedPath.size < 40) {
-      if (node.type === 'entity') subjects++;
-      nodes.push(node);
-      perHop.set(hop, count + 1);
-    } else {
-      overflow.push({ hop, branchId: node.id, count: 1 });
-      hidden.push(node);
-    }
+  const steps = [...new Set(candidates.map(c => c.step))];
+  let full = false;
+  for (const step of steps) {
+    const members = candidates.filter(c => c.step === step);
+    // A step farther out is drawn whole or not at all.
+    if (step > 1 && nodes.length + members.length > OPENING) full = true;
+    members.forEach(({ node, hop }, i) => {
+      const subjectFits = node.type !== 'entity' || subjects < 5 || why.has(node.id);
+      if (!full && subjectFits && (step !== 1 || i < FIRST_STEP || candidates.length <= OPENING)) {
+        if (node.type === 'entity') subjects++;
+        nodes.push(node);
+      } else {
+        overflow.push({ hop, branchId: node.id, count: 1 });
+        hidden.push(node);
+      }
+    });
   }
   return { nodes, hidden, overflow };
 }

@@ -287,6 +287,15 @@
 .de-view .de-canvas .de-link-button { height: 100%; padding: 2px 4px; white-space: nowrap; }
 .de-column-title { fill: var(--de-muted); font-family: inherit; font-size: 13px; font-weight: 600; }
 .de-canvas .de-area-title { font-size: 13px; }
+/* A group: a card with more behind it. */
+.de-view .de-canvas button.de-group { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; width: 100%; height: 100%;
+  padding: 8px 12px; text-align: left; color: var(--de-ink); background: var(--de-soft); border: 1px dashed color-mix(in srgb, var(--de-ink) 45%, var(--de-card));
+  border-radius: var(--de-radius); }
+.de-canvas .de-group strong { font-size: 14px; line-height: 18px; margin-bottom: 3px; }
+.de-canvas .de-group > span { font-size: 12px; line-height: 17px; font-weight: 500; white-space: nowrap; color: var(--de-muted); }
+.de-edge.de-fold path { stroke-dasharray: 3 4; }
+.de-full div[data-names] { display: grid; gap: 6px; padding: 8px 10px; font-size: 12px; line-height: 16px; font-weight: 500; }
+.de-full div[data-names] strong { font-size: 14px; line-height: 18px; }
 /* The box the reader is on brings its own lines forward; the rest steps back. */
 .de-canvas [data-quiet] { opacity: .32; }
 .de-canvas .de-edge[data-own] path { stroke-width: 3; }

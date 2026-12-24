@@ -44,16 +44,16 @@ function startView(graph, size, maxFit, { focus, near }) {
 const frame = (view, size) => ({ left: view.x - size.width / 2 / view.scale, right: view.x + size.width / 2 / view.scale,
   top: view.y - size.height / 2 / view.scale, bottom: view.y + size.height / 2 / view.scale });
 
-/** How many boxes lie outside on each side. */
-function outside(graph, view, size) {
+/** How many decisions lie outside on each side. */
+function outside(graph, view, size, weigh) {
   const seen = frame(view, size);
   const count = { left: 0, right: 0, above: 0, below: 0 };
   for (const id of graph.order()) {
     const { x, y } = graph.node(id);
-    if (x > seen.right) count.right++;
-    else if (x < seen.left) count.left++;
-    else if (y > seen.bottom) count.below++;
-    else if (y < seen.top) count.above++;
+    if (x > seen.right) count.right += weigh(id);
+    else if (x < seen.left) count.left += weigh(id);
+    else if (y > seen.bottom) count.below += weigh(id);
+    else if (y < seen.top) count.above += weigh(id);
   }
   return count;
 }
@@ -161,15 +161,16 @@ const SIDES = [['left', n => '← ' + n + ' more to the left', [.8, 0]], ['right
   ['above', n => '↑ ' + n + ' more above', [0, .8]], ['below', n => '↓ ' + n + ' more below', [0, -.8]]];
 
 /** Where the drawing goes on, as buttons that move there. */
-function MoreHints({ graph, view, size, pan }) {
-  const count = outside(graph, view, size);
+function MoreHints({ graph, view, size, pan, weigh }) {
+  const count = outside(graph, view, size, weigh);
   return SIDES.filter(([side]) => count[side]).map(([side, words, [x, y]]) =>
     <button key={side} type="button" className="de-more" data-side={side} onClick={() => pan(x * size.width, y * size.height)}>{words(count[side])}</button>);
 }
 
 /** ``maxFit``: the largest scale the start view and Fit may use, so a small map is not blown up. ``open`` names the
- *  boxes to open on, ``fold`` is the last fold acted on, ``onSize`` hears the canvas size and font. */
-export default function EffectsViewport({ loading, graph, children, maxFit = 1, open, fold, onSize }) {
+ *  boxes to open on, ``fold`` is the last fold acted on, ``onSize`` hears the canvas size and font,
+ *  ``weigh`` says how many decisions a box stands for. */
+export default function EffectsViewport({ loading, graph, children, maxFit = 1, open, fold, onSize, weigh = () => 1 }) {
   const element = useRef(null);
   const camera = useCamera(graph, maxFit, open, fold);
   const { size, view, pan, zoomAt } = camera;
@@ -185,6 +186,6 @@ export default function EffectsViewport({ loading, graph, children, maxFit = 1, 
     </div>
     <svg aria-busy={loading} ref={element} className="de-canvas" role="group" aria-label="Decision graph"
       viewBox={[left, top, size.width / view.scale, size.height / view.scale].join(' ')} {...drag}>{children}</svg>
-    <MoreHints graph={graph} view={view} size={size} pan={pan} />
+    <MoreHints graph={graph} view={view} size={size} pan={pan} weigh={weigh} />
   </div>;
 }

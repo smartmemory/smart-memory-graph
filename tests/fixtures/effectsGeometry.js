@@ -18,13 +18,19 @@ export function measureEffects() {
   });
   const folds = [...svg.querySelectorAll('.de-pill')].map(el => ({ id: 'fold: ' + el.innerText.trim(), ...plain(el.getBoundingClientRect()),
     textPx: parseFloat(getComputedStyle(el).fontSize) * scale }));
+  const groups = [...svg.querySelectorAll('[data-fold]')].map(el => {
+    const button = el.querySelector('.de-group');
+    const texts = [...button.children];
+    return { id: el.dataset.fold, says: button.innerText, full: button.title, ...plain(button.getBoundingClientRect()), textPx: Math.min(...texts.map(t => parseFloat(getComputedStyle(t).fontSize) * scale)),
+      cut: button.scrollHeight > button.clientHeight + 1 || texts.some(t => t.scrollWidth > button.clientWidth) };
+  });
   const labels = [...svg.querySelectorAll('.de-edge-label, .de-link-button, .de-column-title, .de-area-title')].filter(el => el.textContent.trim())
     .map(el => ({ id: 'label: ' + el.textContent.trim(), ...plain(el.getBoundingClientRect()) }));
 
   // 2. Overlaps
   const meet = (a, b, slack = 1) => a.left < b.right - slack && b.left < a.right - slack && a.top < b.bottom - slack && b.top < a.bottom - slack;
   const overlaps = [];
-  const solid = [...boxes, ...folds];
+  const solid = [...boxes, ...groups, ...folds];
   solid.forEach((a, i) => solid.slice(i + 1).forEach(b => { if (meet(a, b, 2)) overlaps.push(a.id + ' on ' + b.id); }));
   labels.forEach((a, i) => {
     for (const b of [...solid, ...labels.slice(i + 1)]) if (meet(a, b)) overlaps.push(a.id + ' on ' + b.id);
@@ -52,6 +58,6 @@ export function measureEffects() {
   const inside = b => b.left >= canvas.left - 1 && b.right <= canvas.right + 1 && b.top >= canvas.top - 1 && b.bottom <= canvas.bottom + 1;
   const left = Math.max(canvas.left, Math.min(...seen.map(b => b.left)));
   const right = Math.min(canvas.right, Math.max(...seen.map(b => b.right)));
-  return { canvas: { width: canvas.width, height: canvas.height }, scale, boxes, folds, labels, overlaps, through: [...through], lines: lines.length,
-    whole: boxes.filter(inside).map(b => b.id), wide: (right - left) / canvas.width };
+  return { canvas: { width: canvas.width, height: canvas.height }, scale, boxes, folds, groups, labels, overlaps, through: [...through], lines: lines.length,
+    hints: [...document.querySelectorAll('.de-more')].map(h => h.textContent), wholeGroups: groups.filter(inside).length, whole: boxes.filter(inside).map(b => b.id), wide: (right - left) / canvas.width };
 }
