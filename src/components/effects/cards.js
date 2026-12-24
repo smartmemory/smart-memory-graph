@@ -174,10 +174,10 @@ export function cardFace(node, label, tags = [], measure = textMeasurer()) {
   return { title: title.text, clipped: title.text !== String(label || '').trim(), width: COLUMN, height };
 }
 
-/** A group: its count on the first line, then each name on a line of its own. */
-export function groupFace(label, names, measure = textMeasurer()) {
-  const lines = names.map(name => fit(name, NAME, INNER, 1, measure).text);
-  return { label, lines, clipped: true, width: COLUMN, height: TITLE.line + 3 + lines.length * NAME.line + 2 * PAD.y + 2 };
+/** A group: its count on the first line, what is only suggested (``note``) under it, then each name on its own line. */
+export function groupFace(label, names, measure = textMeasurer(), note = '') {
+  const lines = [note, ...names].filter(Boolean).map(name => fit(name, NAME, INNER, 1, measure).text);
+  return { label, lines, noted: !!note, clipped: true, width: COLUMN, height: TITLE.line + 3 + lines.length * NAME.line + 2 * PAD.y + 2 };
 }
 
 export const nodeSize = node => cardFace(node, node.label);

@@ -17,36 +17,40 @@ const WHOLE = 6;
 
 function neighboursOf(links) {
   const ties = new Map();
-  const add = (a, b, way) => { if (!ties.has(a)) ties.set(a, []); ties.get(a).push({ to: b, way }); };
-  for (const { source, target, kind } of links) {
+  const add = (a, b, way, sure) => { if (!ties.has(a)) ties.set(a, []); ties.get(a).push({ to: b, way, sure }); };
+  for (const { source, target, kind, dashed } of links) {
     const [from, to] = kind === 'depends_on' ? [target, source] : [source, target];
-    add(from, to, CARRIES.has(kind) ? 'down' : 'around');
-    add(to, from, CARRIES.has(kind) ? 'up' : 'around');
+    add(from, to, CARRIES.has(kind) ? 'down' : 'around', !dashed);
+    add(to, from, CARRIES.has(kind) ? 'up' : 'around', !dashed);
   }
   return ties;
 }
 
-/** ``Map(anchor id -> { ids, next, way })``: every hidden decision under the nearest drawn box, what depends on a box
- *  first (``next``: tied to it directly); one tied to nothing drawn goes under the chosen decision. ``links`` covers drawn and hidden decisions. */
+/** ``Map(anchor id -> { ids, next, way, suggested })``: every hidden decision under the nearest drawn box, what depends
+ *  on a box first (``next``: tied to it directly); one tied to nothing drawn goes under the chosen decision.
+ *  ``suggested`` holds the ids that hang on the box only through a link nobody confirmed (dashed): confirmed links are
+ *  walked first, so whatever is left for the second walk needs one. ``links`` covers drawn and hidden decisions. */
 export function foldsOf(shown, hidden, links, focus) {
   const ties = neighboursOf(links);
   const left = new Set(hidden);
   const folds = new Map();
-  const put = (anchor, id, way, direct) => {
-    if (!folds.has(anchor)) folds.set(anchor, { ids: [], next: [], way });
+  const unsure = new Set();
+  const put = (anchor, id, way, direct, sure = true) => {
+    if (!folds.has(anchor)) folds.set(anchor, { ids: [], next: [], way, suggested: [] });
     const fold = folds.get(anchor);
     fold.ids.push(id);
     if (direct) fold.next.push(id);
+    if (!sure) { fold.suggested.push(id); unsure.add(id); }
     if (fold.way !== way) fold.way = 'around';
     left.delete(id);
   };
-  for (const only of ['down', 'up', null]) {
+  for (const only of ['down', 'up', null]) for (const sure of [true, false]) {
     const walk = [...shown.map(id => ({ id, anchor: id, way: only })),
-      ...[...folds].flatMap(([anchor, fold]) => fold.ids.map(id => ({ id, anchor, way: fold.way })))];
+      ...[...folds].flatMap(([anchor, fold]) => fold.ids.map(id => ({ id, anchor, way: fold.way })))].filter(at => !sure || !unsure.has(at.id));
     for (const { id, anchor, way } of walk) for (const tie of ties.get(id) || []) {
-      if (!left.has(tie.to) || (only && tie.way !== only)) continue;
+      if (!left.has(tie.to) || (only && tie.way !== only) || (sure && !tie.sure)) continue;
       const how = only || 'around';
-      put(anchor, tie.to, way && way !== how ? 'around' : how, id === anchor);
+      put(anchor, tie.to, way && way !== how ? 'around' : how, id === anchor, sure);
       walk.push({ id: tie.to, anchor, way: how });
     }
   }
@@ -80,11 +84,20 @@ export function strongest(nodes, links) {
   return [...nodes].sort((a, b) => (b.importance || 0) - (a.importance || 0) || (carried.get(b.id) || 0) - (carried.get(a.id) || 0));
 }
 
-export function foldLabel({ ids, way }) {
+/** What a group says. It says "may" as soon as one of its decisions hangs there by a suggestion only (foldNote). */
+export function foldLabel({ ids, way, suggested = [] }) {
   const n = ids.length;
-  if (way === 'down') return n + ' more ' + (n === 1 ? 'depends' : 'depend') + ' on it';
-  if (way === 'up') return 'It depends on ' + n + ' more';
+  const may = suggested.length > 0;
+  if (way === 'down') return n + ' more ' + (may ? 'may depend' : n === 1 ? 'depends' : 'depend') + ' on it';
+  if (way === 'up') return (may ? 'It may depend on ' : 'It depends on ') + n + ' more';
   return n + ' more around it';
+}
+
+/** Which of a group's decisions are confirmed and which only suggested; empty when all are confirmed. */
+export function foldNote({ ids, suggested = [] }) {
+  if (!suggested.length) return '';
+  const sure = ids.length - suggested.length;
+  return sure ? sure + ' confirmed, ' + suggested.length + ' suggested' : 'suggested, not confirmed';
 }
 
 // =============================================================================
@@ -116,7 +129,10 @@ export function stepTitle({ step, ids }, reach) {
   return step === -1 ? 'It depends on ' + what : 'which ' + (count.n === 1 ? 'depends' : 'depend') + ' on ' + what;
 }
 
-/** The heading over a column of groups. */
-export function groupsTitle(step, count) {
-  return step > 0 ? 'then ' + count + ' more, in groups' : count + ' more behind, in groups';
+/** The heading over a column of groups holding ``count`` decisions, ``suggested`` of them only by a suggestion. */
+export function groupsTitle(step, count, suggested = 0) {
+  const sure = count - suggested;
+  const behind = step > 0 ? '' : ' behind';
+  if (!sure) return suggested + ' suggested' + behind + ', in groups';
+  return (step > 0 ? 'then ' : '') + sure + ' more' + behind + (suggested ? ' and ' + suggested + ' suggested' : '') + ', in groups';
 }

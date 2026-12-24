@@ -96,7 +96,7 @@ function opening(seen, most) {
   }
 }
 
-for (const [name, direct, folded] of [['one', hop1, 33], ['one-80', [...hop1, ...hop1.map(id => id + 'b')], 66]]) {
+for (const [name, direct, folded] of [['one', hop1, 33], ['one-80', [...hop1, ...hop1.map(id => id + 'b')], 67]]) {
   test(`${name}: opens on the chosen decision and all it reaches first, readable and in view, the rest in groups`, async t => {
     const seen = await show(name);
     t.diagnostic(JSON.stringify({ canvas: seen.canvas, scale: seen.scale, wide: seen.wide, cards: seen.boxes.length, groups: seen.groups.length, lines: seen.lines,
@@ -175,7 +175,7 @@ test('one decision with everything open: no line through a box', async () => {
     await show(name);
     await button('Open all groups').click();
     const seen = await measure();
-    assert.equal(seen.boxes.length, name === 'one' ? 40 : 79);
+    assert.equal(seen.boxes.length, name === 'one' ? 40 : 80);
     clean(seen, name + ' all open');
     if (shots) await page.screenshot({ path: path.join(shots, name + '-open.png') });
     await button('Fit').click();
@@ -218,13 +218,21 @@ test('Tab walks the boxes and groups in reading order and shows each one; Enter 
   await page.getByRole('complementary').waitFor();
 });
 
-test('80 decisions open in under 1.5 seconds', async t => {
+test('80 decisions open in under 1.5 seconds, painted at the measured size', async t => {
   for (const name of ['one-80', 'all-80']) {
-    await show(name);
+    const seen = await show(name);
+    const folded = seen.groups.reduce((sum, g) => sum + Number(g.says.match(/(\d+) more/)[1]), 0);
+    assert.equal(new Set(seen.boxes.map(b => b.id)).size + folded, 80, name);
     const ms = await page.evaluate(() => window.opened);
     t.diagnostic(name + ' ' + Math.round(ms) + ' ms');
     assert.ok(ms < 1500, name + ' took ' + ms);
   }
+});
+
+test('500 decisions with two parents each are drawn', async t => {
+  await page.evaluate(() => window.show('all-500'));
+  assert.equal(await page.locator('[data-node]').count(), 500);
+  t.diagnostic('all-500 painted after ' + Math.round(await page.evaluate(() => window.opened)) + ' ms');
 });
 
 test('phone 390: the graph has no line through a box and its words stay readable', async () => {

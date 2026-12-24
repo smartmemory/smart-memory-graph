@@ -25,12 +25,15 @@ function part(focus, ids = forty.nodes.map(n => n.id)) {
   return { nodes: forty.nodes.filter(n => hops.has(n.id)).map(n => ({ ...n, hop: hops.get(n.id) })), edges };
 }
 
-/** The 40 twice: the copy hangs on d01 as well, so the chosen decision has twice as many dependants. */
+/** The 40 twice, 80 cards: the copy hangs on d01 as well, so the chosen decision has twice as many dependants, and the
+ *  copy of d01 itself stands at the far end, behind the last of the copies. */
 function eighty() {
   const copy = id => (id === 'd01' ? id : id + 'b');
+  const last = forty.nodes.reduce((far, n) => (n.hop > far.hop ? n : far));
   return {
-    nodes: [...forty.nodes, ...forty.nodes.filter(n => n.id !== 'd01').map(n => ({ ...n, id: copy(n.id) }))],
-    edges: [...forty.edges, ...forty.edges.map(e => ({ ...e, id: e.id + 'b', source: copy(e.source), target: copy(e.target) }))],
+    nodes: [...forty.nodes, ...forty.nodes.map(n => (n.id === 'd01' ? { ...n, id: 'd01b', hop: last.hop + 1 } : { ...n, id: copy(n.id) }))],
+    edges: [...forty.edges, ...forty.edges.map(e => ({ ...e, id: e.id + 'b', source: copy(e.source), target: copy(e.target) })),
+      { id: 'e-far', source: 'd01b', target: last.id + 'b', type: 'depends_on' }],
   };
 }
 
@@ -41,6 +44,9 @@ const allOf = data => ({ map: { data, focus: 'workspace', today, phase: 'standin
 const recorded = ({ data, decisionEffects }) => ({ data, effects: decisionEffects });
 const twice = () => ({ nodes: [...forty.nodes, ...forty.nodes.map(n => ({ ...n, id: n.id + 'b' }))],
   edges: [...forty.edges, ...forty.edges.map(e => ({ ...e, id: e.id + 'b', source: e.source + 'b', target: e.target + 'b' }))] });
+/** 500 cards, every dependant with two parents: the busiest lanes a workspace of that size can be expected to have. */
+const busy = (half = 250) => ({ nodes: Array.from({ length: 2 * half }, (_, i) => ({ id: 'b' + i, label: 'Rule ' + i, type: 'decision', hop: 0, validFrom: today, area: 'A' })),
+  edges: Array.from({ length: half }, (_, i) => [half + i, half + ((i + 71) % half)].map(to => ({ id: to + '>' + i, source: 'b' + to, target: 'b' + i, type: 'depends_on' }))).flat() });
 const inAreas = data => ({ ...data, nodes: data.nodes.map((n, i) => ({ ...n, area: AREAS[i % 7 % AREAS.length] })) });
 const THREE = ['d01', 'd02', 'd08'];
 const EIGHT = ['d01', 'd02', 'd03', 'd05', 'd08', 'd35', 'd37', 'd38'];
@@ -57,6 +63,9 @@ const cases = {
   draft: () => recorded(email), replaces: () => recorded(pilots), replaced: () => recorded(refunds), note: () => recorded(standing), crowded: () => recorded(crowded()),
 };
 
+/** Only for the time it takes; walking its 500 lines against 500 cards in the page would take minutes. */
+const busy500 = { 'all-500': () => allOf(busy()) };
+
 // =============================================================================
 // 2. Host
 // =============================================================================
@@ -72,10 +81,14 @@ function Host({ name, input }) {
 }
 
 const root = createRoot(document.getElementById('root'));
-window.show = name => {
-  const input = cases[name]();
+/** Shows a set. ``window.opened`` is the time from the call until the drawing, measured in the page's own size and font,
+ *  has been painted: the first render lays out before the canvas has a size. */
+window.show = async name => {
+  const input = (cases[name] || busy500[name])();
   const start = performance.now();
   flushSync(() => root.render(<Host key={name} name={name} input={input} />));
+  await document.fonts.ready;
+  await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
   window.opened = performance.now() - start;
 };
 window.caseNames = Object.keys(cases);

@@ -121,13 +121,24 @@ function pairsOf(lanes) {
   return pairs;
 }
 
+/** How many pairs of ``values`` stand in falling order, counted while merging (n log n, not every pair). */
+function falling(values) {
+  if (values.length < 2) return 0;
+  const half = values.length >> 1;
+  const [a, b] = [values.slice(0, half), values.slice(half)];
+  let count = falling(a) + falling(b);
+  for (let i = 0, j = 0, k = 0; k < values.length; k++) {
+    if (j === b.length || (i < a.length && a[i] <= b[j])) values[k] = a[i++];
+    else { values[k] = b[j++]; count += a.length - i; }
+  }
+  return count;
+}
+
 function crossings(pairs) {
   let count = 0;
   for (const list of pairs.values()) {
-    const lines = list.map(([a, b]) => [middle(a), middle(b)]);
-    for (let i = 0; i < lines.length; i++) for (let j = i + 1; j < lines.length; j++) {
-      if ((lines[i][0] - lines[j][0]) * (lines[i][1] - lines[j][1]) < 0) count++;
-    }
+    const lines = list.map(([a, b]) => [middle(a), middle(b)]).sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+    count += falling(lines.map(line => line[1]));
   }
   return count;
 }
@@ -235,24 +246,42 @@ function cost(a, b) {
   return sum;
 }
 
+/** ``bent`` in the order with the fewest crossings that moving one line at a time finds. Moving a line past one other
+ *  changes only what those two cost, so every place for it is weighed in one pass over the lane. */
+function untangled(bent) {
+  const count = bent.length;
+  // costs[a * count + b]: ``a`` left of ``b``.
+  const costs = new Float64Array(count * count);
+  bent.forEach((a, i) => bent.forEach((b, j) => { if (i !== j) costs[i * count + j] = cost(a, b); }));
+  const lined = bent.map((_, i) => i);
+  for (let moved = true, round = 0; moved && round < 6; round++) {
+    moved = false;
+    for (let part = 0; part < count; part++) {
+      const at = lined.indexOf(part);
+      lined.splice(at, 1);
+      // What the lane costs with ``part`` in each place, less what it costs in the first one.
+      let sum = 0;
+      let here = 0;
+      const sums = [0];
+      lined.forEach((other, i) => {
+        sum += costs[other * count + part] - costs[part * count + other];
+        sums.push(sum);
+        if (i + 1 === at) here = sum;
+      });
+      let best = at;
+      let least = here;
+      sums.forEach((value, i) => { if (value < least) { least = value; best = i; } });
+      lined.splice(best, 0, part);
+      if (best !== at) moved = true;
+    }
+  }
+  return lined.map(i => bent[i]);
+}
+
 /** Tracks from left to right; two upright lines share one when they are clear of each other. */
 function setTracks(parts) {
   const bent = parts.filter(p => !p.level).sort((a, b) => mean([...a.left].map(s => s.y)) - mean([...b.left].map(s => s.y)));
-  const costs = new Map(bent.map(a => [a, new Map(bent.map(b => [b, a === b ? 0 : cost(a, b)]))]));
-  const total = list => list.reduce((sum, a, i) => sum + list.slice(i + 1).reduce((s, b) => s + costs.get(a).get(b), 0), 0);
-  let lined = bent;
-  let best = total(bent);
-  for (let moved = true, round = 0; moved && round < 6; round++) {
-    moved = false;
-    for (const part of bent) {
-      const rest = lined.filter(p => p !== part);
-      for (let i = 0; i <= rest.length && best; i++) {
-        const tried = [...rest.slice(0, i), part, ...rest.slice(i)];
-        const sum = total(tried);
-        if (sum < best) { best = sum; lined = tried; moved = true; }
-      }
-    }
-  }
+  const lined = untangled(bent);
   lined.forEach((part, i) => {
     part.track = 0;
     for (const other of lined.slice(0, i)) {

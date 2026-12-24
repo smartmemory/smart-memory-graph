@@ -5,7 +5,7 @@ import EffectsList from './EffectsList';
 import EffectsCanvas, { FreshnessChip } from './EffectsCanvas';
 import { checkAllowsSave, CommitBar, ConflictCard, DecisionCard, RulesSlider } from './EffectControls';
 import { focusWindow, graphLinks, visibleReview } from './focusGraph';
-import { foldLabel, reachOf, strongest, unfold } from './folds';
+import { foldLabel, foldNote, reachOf, strongest, unfold } from './folds';
 import SuggestedLinkActions from './SuggestedLinkActions';
 import EffectsLegend from './EffectsLegend';
 import useRulesHistory from './useRulesHistory';
@@ -15,7 +15,7 @@ import './effects.css';
 const NONE = new Set();
 
 /** The buttons hung under the boxes: folding again, what the server left out, what only sounds alike. */
-function canvasPills({ unfolded, toggle, stubs, byId, effects, today, openPanel }) {
+function canvasPills({ unfolded, toggle, stubs, home, byId, effects, today, openPanel }) {
   // Layout IDs must never shadow a caller's node ID.
   const extras = [];
   function pill(label, anchor, onClick, more = {}) {
@@ -32,11 +32,11 @@ function canvasPills({ unfolded, toggle, stubs, byId, effects, today, openPanel 
   }
   for (const [hop, branches] of branchesByHop) {
     const count = Array.from(branches.values()).reduce((sum, n) => sum + n, 0);
-    pill('+' + count + ' more at hop ' + hop, effects.focus, () => openPanel('overflow', hop), { stub: true });
+    pill('+' + count + ' more at hop ' + hop, home, () => openPanel('overflow', hop), { stub: true });
   }
   const related = effects.possibly_related ?? effects.possiblyRelated ?? [];
   if (today && related.length) {
-    pill(related.length + ' possibly related', effects.focus, () => openPanel('related'));
+    pill(related.length + ' possibly related', home, () => openPanel('related'));
   }
   return { extras, branchesByHop, related };
 }
@@ -83,11 +83,12 @@ function DetailDrawer({ data, effects, actions, model }) {
 /** Each closed fold as a card of its own beside the box it hangs on. */
 function groupCards(closed, all) {
   const byId = new Map(all.nodes.map(n => [n.id, n]));
-  return closed.map(({ anchor, ids, way }, i) => {
+  return closed.map((fold, i) => {
+    const { anchor, ids, way, suggested } = fold;
     let key = 'effects-group-' + i;
     while (byId.has(key)) key += '_';
     const names = strongest(ids.map(id => byId.get(id)), all.links).map(n => String(n.label || '').trim());
-    return { key, anchor, way, count: ids.length, names, label: foldLabel({ ids, way }), of: String(byId.get(anchor).label || '').trim() };
+    return { key, anchor, way, count: ids.length, suggested: suggested.length, names, label: foldLabel(fold), note: foldNote(fold), of: String(byId.get(anchor).label || '').trim() };
   });
 }
 
@@ -103,8 +104,10 @@ function useDrawing({ data, effects, date, showRetired, path, today, choices }) 
   const opened = open.focus === effects.focus ? open.ids : NONE;
   const drawn = useMemo(() => {
     const shown = base.nodes.map(n => n.id);
-    const { drawn: ids, closed, open: unfolded } = unfold(shown, base.hidden.map(n => n.id), all.links, shown.includes(effects.focus) ? effects.focus : shown[0], opened);
-    return { nodes: all.nodes.filter(n => ids.has(n.id)), links: all.links.filter(l => ids.has(l.source) && ids.has(l.target)), groups: groupCards(closed, all), unfolded };
+    // Where everything without a box of its own hangs: a card that is drawn, for the chosen one may not be on this date.
+    const home = shown.includes(effects.focus) ? effects.focus : shown[0];
+    const { drawn: ids, closed, open: unfolded } = unfold(shown, base.hidden.map(n => n.id), all.links, home, opened);
+    return { home, nodes: all.nodes.filter(n => ids.has(n.id)), links: all.links.filter(l => ids.has(l.source) && ids.has(l.target)), groups: groupCards(closed, all), unfolded };
   }, [base, all, opened, effects.focus]);
   const stubs = useMemo(() => (effects.overflow || []).filter(s => s.date === date && s.count > 0), [effects, date]);
   const reach = useMemo(() => (effects.phase === 'standing' && !path.length ? reachOf(effects.focus, all.links) : null), [effects, path, all]);
@@ -148,7 +151,7 @@ function useEffectsModel(data, effects, actions, history) {
   // One list per drawing: the canvas lays out again when it changes.
   const pills = useMemo(() => canvasPills({ ...drawing, byId, effects, today, openPanel }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [drawing.unfolded, drawing.stubs, byId, effects, today]);
+    [drawing.unfolded, drawing.stubs, drawing.home, byId, effects, today]);
   return { ...panels, ...state, ...pills, ...drawing,
     byId, labels, today, date, path, setPath, focus, draft, policyKnown, review, unsettled, drops, select };
 }

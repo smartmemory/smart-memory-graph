@@ -47,11 +47,14 @@ export function focusWindow(data, effects, date, showRetired, path) {
   let full = false;
   for (const step of steps) {
     const members = candidates.filter(c => c.step === step);
+    // On an earlier date the nearest decisions may stand farther out: that step then opens the view, as step 1 does,
+    // so there is a card to hang the groups on whenever there is a decision at all.
+    const opens = step === 1 || (step > 1 && !nodes.length);
     // A step farther out is drawn whole or not at all.
-    if (step > 1 && nodes.length + members.length > OPENING) full = true;
+    if (step > 1 && !opens && nodes.length + members.length > OPENING) full = true;
     members.forEach(({ node, hop }, i) => {
       const subjectFits = node.type !== 'entity' || subjects < 5 || why.has(node.id);
-      if (!full && subjectFits && (step !== 1 || i < FIRST_STEP || candidates.length <= OPENING)) {
+      if (!full && subjectFits && (!opens || i < FIRST_STEP || candidates.length <= OPENING)) {
         if (node.type === 'entity') subjects++;
         nodes.push(node);
       } else {

@@ -29,9 +29,10 @@ function AreaBoxes({ graph, titles = false }) {
 
 function StepTitles({ graph, reach, stacks }) {
   if (!reach) return null;
-  const counts = new Map(stacks.map(s => [s.key, s.count]));
+  const byKey = new Map(stacks.map(s => [s.key, s]));
+  const total = (ids, what) => ids.reduce((sum, id) => sum + byKey.get(id)[what], 0);
   return graph.steps().map(step => {
-    const title = step.ids.every(id => counts.has(id)) ? groupsTitle(step.step, step.ids.reduce((sum, id) => sum + counts.get(id), 0)) : stepTitle(step, reach);
+    const title = step.ids.every(id => byKey.has(id)) ? groupsTitle(step.step, total(step.ids, 'count'), total(step.ids, 'suggested')) : stepTitle(step, reach);
     return title && <text key={step.step} className="de-column-title" x={step.left + 1} y={TOP - 9}>{title}</text>;
   });
 }
@@ -127,14 +128,17 @@ function Foot({ box, extras, dim, quiet }) {
   </foreignObject>);
 }
 
+const stackSays = stack => stack.label + (stack.note && ' (' + stack.note + ')');
+
 /** The decisions not drawn beside a box: how many, how they are tied to it, the strongest names. A click draws them. */
 function Stack({ stack, face, box, dim, quiet, onStack }) {
+  const says = stackSays(stack);
   return <foreignObject x={box.x - box.width / 2} y={box.y - box.height / 2} width={box.width} height={box.height}
     data-fold={stack.key} data-dimmed={dim || undefined} data-quiet={quiet || undefined}>
-    <button className="de-group" aria-expanded={false} onClick={() => onStack(stack.anchor)} aria-label={stack.label + ': ' + stack.of + '. Open: ' + stack.names.join(' ')}
-      title={stack.label + ': ' + stack.of + '\n\n' + stack.names.join('\n')}>
+    <button className="de-group" aria-expanded={false} onClick={() => onStack(stack.anchor)} aria-label={says + ': ' + stack.of + '. Open: ' + stack.names.join(' ')}
+      title={says + ': ' + stack.of + '\n\n' + stack.names.join('\n')}>
       <strong><span aria-hidden="true">+ </span>{face.label}</strong>
-      {face.lines.map((line, i) => <span key={i}>{line}</span>)}
+      {face.lines.map((line, i) => <span key={i} data-note={(face.noted && !i) || undefined}>{line}</span>)}
     </button>
   </foreignObject>;
 }
@@ -148,7 +152,7 @@ function FullText({ node, card, box }) {
 
 function StackNames({ stack, box }) {
   return <foreignObject className="de-full" aria-hidden="true" x={box.x - box.width / 2} y={box.y - box.height / 2} width={box.width} height={box.height}>
-    <div data-names><strong>{stack.label}</strong>{stack.names.map((name, i) => <span key={i}>{name}</span>)}</div></foreignObject>;
+    <div data-names><strong>{stackSays(stack)}</strong>{stack.names.map((name, i) => <span key={i}>{name}</span>)}</div></foreignObject>;
 }
 
 // =============================================================================
@@ -202,7 +206,7 @@ function useNear() {
 function useStacks(stacks, nodes, links, measure) {
   return useMemo(() => {
     const names = stacks.length > 4 ? 2 : 3;
-    return { byKey: new Map(stacks.map(s => [s.key, { stack: s, face: groupFace(s.label, s.names.slice(0, names), measure) }])),
+    return { byKey: new Map(stacks.map(s => [s.key, { stack: s, face: groupFace(s.label, s.names.slice(0, names), measure, s.note) }])),
       nodes: [...nodes, ...stacks.map(s => ({ id: s.key }))],
       links: [...links, ...stacks.map(s => ({ kind: 'fold', label: s.label, ...(s.way === 'up' ? { source: s.key, target: s.anchor } : { source: s.anchor, target: s.key }) }))] };
   }, [stacks, nodes, links, measure]);

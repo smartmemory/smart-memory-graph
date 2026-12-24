@@ -294,6 +294,7 @@
   border-radius: var(--de-radius); }
 .de-canvas .de-group strong { font-size: 14px; line-height: 18px; margin-bottom: 3px; }
 .de-canvas .de-group > span { font-size: 12px; line-height: 17px; font-weight: 500; white-space: nowrap; color: var(--de-muted); }
+.de-canvas .de-group > span[data-note] { color: var(--de-ink); }
 .de-edge.de-fold path { stroke-dasharray: 3 4; }
 .de-full div[data-names] { display: grid; gap: 6px; padding: 8px 10px; font-size: 12px; line-height: 16px; font-weight: 500; }
 .de-full div[data-names] strong { font-size: 14px; line-height: 18px; }
