@@ -157,6 +157,24 @@ it('goes on by itself when a running run sends more after the stop, unless the p
   expect(drawn).toEqual([0, 1, 2, 3]);
 });
 
+it.each([['back', [1.5], [0, 1]], ['back and to the end again', [1.5, 2], [0, 1, 2]]])(
+  'stays paused when more arrives after the person moved the slider %s', async (_name, moves, shown) => {
+    await open([0, 1, 2]);
+    await click('Play');
+    await settle(2500);
+    for (const place of moves) await moveTo(place);
+    await send([3], 3);
+    await settle(2000);
+    expect(clock.paused).toBe(true);
+    expect(button('Play')).not.toBeNull();
+    expect(clock.now).toBeCloseTo(START + moves.at(-1), 3);
+    expect(drawn).toEqual(shown);
+    await click('Play');
+    await settle(3000);
+    expect(drawn).toEqual([0, 1, 2, 3]);
+  },
+);
+
 it('following a run keeps the clock running at its end', async () => {
   await open([0, 1], { autoplay: true, follow: true });
   await settle(3000);
