@@ -12,6 +12,7 @@
 - fix: a closed group says what is only suggested: "13 more may depend on it" with "10 confirmed, 3 suggested" or "suggested, not confirmed" under it, also in the button's accessible name and in the heading over the groups. Workspaces that treat suggestions as real see no difference.
 - test: `tests/decisionEffectsSize.browser.mjs` measures the rendered cards, lines and labels at 40 and 80 decisions.
 - test: `tests/effectsFixRound1.test.js` covers those three, and the 80-decision fixture now has 80 cards, timed until the measured drawing is painted.
+- test: `tests/rippleControl.browser.mjs` answers the note read a selection makes since BUG-PROGRESS-STREAM-NOTE-TEXT-AFTER-DELETE-1, and an unexpected request fails the test instead of ending the file with an error outside it.
 
 ## Unreleased - Effects: no "Replace the old rule" that can only fail (BUG-WEB-EFFECTS-REPLACE-BUTTON-CAN-ONLY-FAIL-1, 2026-12-23)
 
