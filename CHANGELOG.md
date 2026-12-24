@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased - Effects: a confirmed link keeps its group confirmed (BUG-GRAPH-FOLD-CONFIRMED-FIRST-1, 2026-12-25)
+
+- fix: a hidden decision that confirmed links reach, up or down, is counted and grouped as confirmed. Before, a suggested link on another side could take it first, so the confirmed prerequisite was missing from the collapsed view or shown as only suggested.
+
 ## Unreleased - Effects: plain words, and headings clear of the buttons (BUG-WEB-EFFECTS-VIEW-UNREADABLE-AT-SIZE-1, 2026-12-24)
 
 - fix: no rule tags on screen. A card to review says "Would need review" instead of "R1 · would need review", the review lists give the rule's own name, and a ripple line says "<rule> triggers review of <rule>" on hover and in the list view.

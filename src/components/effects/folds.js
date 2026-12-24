@@ -28,8 +28,8 @@ function neighboursOf(links) {
 
 /** ``Map(anchor id -> { ids, next, way, suggested })``: every hidden decision under the nearest drawn box, what depends
  *  on a box first (``next``: tied to it directly); one tied to nothing drawn goes under the chosen decision.
- *  ``suggested`` holds the ids that hang on the box only through a link nobody confirmed (dashed): confirmed links are
- *  walked first, so whatever is left for the second walk needs one. ``links`` covers drawn and hidden decisions. */
+ *  ``suggested`` holds the ids that no path of confirmed links ties to a drawn box: every path to them needs a link
+ *  nobody confirmed (dashed). ``links`` covers drawn and hidden decisions. */
 export function foldsOf(shown, hidden, links, focus) {
   const ties = neighboursOf(links);
   const left = new Set(hidden);
@@ -44,7 +44,11 @@ export function foldsOf(shown, hidden, links, focus) {
     if (fold.way !== way) fold.way = 'around';
     left.delete(id);
   };
-  for (const only of ['down', 'up', null]) for (const sure of [true, false]) {
+  // Every confirmed walk (down, up, mixed) ends before the first suggested one: a suggestion never takes a decision that
+  // a confirmed path reaches (BUG-GRAPH-FOLD-CONFIRMED-FIRST-1).
+  // Without a dashed link the suggested walks can find nothing, so they are not made.
+  for (const sure of links.some(l => l.dashed) ? [true, false] : [true]) for (const only of ['down', 'up', null]) {
+    if (!left.size) break;
     const walk = [...shown.map(id => ({ id, anchor: id, way: only })),
       ...[...folds].flatMap(([anchor, fold]) => fold.ids.map(id => ({ id, anchor, way: fold.way })))].filter(at => !sure || !unsure.has(at.id));
     for (const { id, anchor, way } of walk) for (const tie of ties.get(id) || []) {
