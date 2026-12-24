@@ -18,7 +18,11 @@ const WIDEST_LANE = 220;
 const AREA = { title: 38, pad: 16 };
 const ROOM = { width: 1475, height: 720 };
 
+/** A date before the first decision leaves nothing to draw. */
+const EMPTY = { graph: () => ({ width: 1, height: 1 }), node: () => undefined, edge: () => undefined, steps: () => [], order: () => [] };
+
 export function layeredLayout(nodes, links, sizeOf, { focus = null, room = ROOM } = {}) {
+  if (!nodes.length) return EMPTY;
   const titled = focus == null && nodes.some(n => n.area);
   const known = new Set(nodes.map(n => n.id));
   const drawn = links.map((link, index) => ({ ...link, index })).filter(l => known.has(l.source) && known.has(l.target) && l.source !== l.target);

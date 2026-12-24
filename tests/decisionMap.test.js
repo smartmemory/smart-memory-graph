@@ -144,3 +144,11 @@ it('draws a draft inside the area of the rule it would replace, its links betwee
   // Lines carry no words here, so two of them need only be told apart, not hold a label between them.
   expect(Math.hypot(one.x - two.x, one.y - two.y)).toBeGreaterThanOrEqual(10);
 });
+
+it('a date before the first decision leaves an empty drawing, not an endless one', () => {
+  for (const groups of [true, false]) {
+    const graph = effectsLayout([], [], nodeSize, { focus: 'gone', groups });
+    expect(graph.order()).toEqual([]);
+    expect(graph.graph()).toEqual({ width: 1, height: 1 });
+  }
+});

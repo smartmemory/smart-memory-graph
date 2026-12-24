@@ -328,17 +328,25 @@ test('F · wording is separate, uncompiled check is unknown, computed and stale 
   await shot('13-freshness', aside());
 });
 
-test('F · 47 decisions render 40 cards, seven hidden and a working overflow stub', async () => {
+test('F · 47 decisions open as a few readable cards, the rest in groups that add up, and open to all 47', async () => {
   await show('crowded');
-  assert.equal(await page.locator('[data-node]').count(), 40);
-  assert.match(await page.locator('.de-frame-heading').innerText(), /7 more not shown/);
-  const stub = button('+7 more at hop 1');
-  await stub.scrollIntoViewIfNeeded();
+  const drawn = await page.locator('[data-node]').count();
+  assert.ok(drawn >= 5 && drawn <= 14, drawn + ' cards');
+  const counts = await page.locator('.de-group strong').allInnerTexts();
+  assert.equal(counts.reduce((sum, text) => sum + Number(text.match(/\d+/)[0]), 0), 47 - drawn);
+  assert.match(await page.locator('.de-frame-heading').innerText(), new RegExp((47 - drawn) + ' more not shown'));
   await shot('14-focus-frame-and-stub');
-  await stub.click();
+  await button('Open all groups').click();
+  assert.equal(await page.locator('[data-node]').count(), 47);
+});
+
+test('F · what the server left out is a button whose list refocuses on each branch', async () => {
+  await show('cut');
+  assert.match(await page.locator('.de-frame-heading').innerText(), /7 more not shown/);
+  await button('+7 more at hop 1').click();
   assert.equal(await aside().getByRole('listitem').count(), 7);
   for (let i = 2; i <= 8; i++) {
-    await button('Pilot term ' + (i + 1)).click();
+    await button('term-' + i).click();
     assert.equal(await page.locator('output').innerText(), 'Refocus requested: term-' + i);
   }
 });
@@ -584,7 +592,7 @@ test('R1 conflict fill and border survive a simultaneous review', async () => {
 });
 
 test('R1 node list spacing stays inside the node detail', async () => {
-  await show('crowded');
+  await show('cut');
   await button('+7 more at hop 1').click();
   const list = aside().getByRole('list');
   const spacing = el => [getComputedStyle(el).marginBlockStart, getComputedStyle(el).paddingInlineStart];
