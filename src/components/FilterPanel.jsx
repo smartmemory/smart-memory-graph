@@ -54,9 +54,9 @@ export default function FilterPanel({
             <div className="flex items-center justify-between mb-2">
               <h3 className="text-xs font-semibold text-muted-foreground dark:text-slate-400 uppercase tracking-wider">Memory Types</h3>
               <div className="flex gap-1">
-                <button onClick={selectAllMemoryTypes} className="text-[10px] text-muted-foreground dark:text-slate-500 hover:text-foreground dark:hover:text-slate-300">All</button>
-                <span className="text-muted-foreground dark:text-slate-600">|</span>
-                <button onClick={deselectAllMemoryTypes} className="text-[10px] text-muted-foreground dark:text-slate-500 hover:text-foreground dark:hover:text-slate-300">None</button>
+                <button onClick={selectAllMemoryTypes} className="text-[10px] text-muted-foreground dark:text-slate-400 hover:text-foreground dark:hover:text-slate-300">All</button>
+                <span className="text-muted-foreground dark:text-slate-400">|</span>
+                <button onClick={deselectAllMemoryTypes} className="text-[10px] text-muted-foreground dark:text-slate-400 hover:text-foreground dark:hover:text-slate-300">None</button>
               </div>
             </div>
             <div className="space-y-1">
@@ -80,9 +80,9 @@ export default function FilterPanel({
             <div className="flex items-center justify-between mb-2">
               <h3 className="text-xs font-semibold text-muted-foreground dark:text-slate-400 uppercase tracking-wider">Entity Types</h3>
               <div className="flex gap-1">
-                <button onClick={selectAllEntityTypes} className="text-[10px] text-muted-foreground dark:text-slate-500 hover:text-foreground dark:hover:text-slate-300">All</button>
-                <span className="text-muted-foreground dark:text-slate-600">|</span>
-                <button onClick={deselectAllEntityTypes} className="text-[10px] text-muted-foreground dark:text-slate-500 hover:text-foreground dark:hover:text-slate-300">None</button>
+                <button onClick={selectAllEntityTypes} className="text-[10px] text-muted-foreground dark:text-slate-400 hover:text-foreground dark:hover:text-slate-300">All</button>
+                <span className="text-muted-foreground dark:text-slate-400">|</span>
+                <button onClick={deselectAllEntityTypes} className="text-[10px] text-muted-foreground dark:text-slate-400 hover:text-foreground dark:hover:text-slate-300">None</button>
               </div>
             </div>
             <div className="space-y-1">
@@ -106,9 +106,9 @@ export default function FilterPanel({
             <div className="flex items-center justify-between mb-2">
               <h3 className="text-xs font-semibold text-muted-foreground dark:text-slate-400 uppercase tracking-wider">Relations</h3>
               <div className="flex gap-1">
-                <button onClick={selectAllRelationTypes} className="text-[10px] text-muted-foreground dark:text-slate-500 hover:text-foreground dark:hover:text-slate-300">All</button>
-                <span className="text-muted-foreground dark:text-slate-600">|</span>
-                <button onClick={deselectAllRelationTypes} className="text-[10px] text-muted-foreground dark:text-slate-500 hover:text-foreground dark:hover:text-slate-300">None</button>
+                <button onClick={selectAllRelationTypes} className="text-[10px] text-muted-foreground dark:text-slate-400 hover:text-foreground dark:hover:text-slate-300">All</button>
+                <span className="text-muted-foreground dark:text-slate-400">|</span>
+                <button onClick={deselectAllRelationTypes} className="text-[10px] text-muted-foreground dark:text-slate-400 hover:text-foreground dark:hover:text-slate-300">None</button>
               </div>
             </div>
             <div className="space-y-1">
@@ -148,7 +148,7 @@ export default function FilterPanel({
       </div>
 
       <div className="border-t border-border dark:border-slate-700 p-2 bg-card/95 dark:bg-slate-800/95">
-        <p className="text-[11px] text-muted-foreground dark:text-slate-500 text-center select-none">
+        <p className="text-[11px] text-muted-foreground dark:text-slate-400 text-center select-none">
           Press <span className="text-foreground dark:text-slate-300">?</span> for shortcuts
         </p>
       </div>
@@ -178,7 +178,7 @@ function TypeCheckbox({ type, color, checked, onChange, count }) {
         )}
       </div>
       <span className="text-xs text-foreground dark:text-slate-300 capitalize flex-1">{type.replace(/_/g, ' ')}</span>
-      {count != null && <span className="text-[10px] text-muted-foreground dark:text-slate-500 tabular-nums">{count}</span>}
+      {count != null && <span className="text-[10px] text-muted-foreground dark:text-slate-400 tabular-nums">{count}</span>}
     </label>
   );
 }

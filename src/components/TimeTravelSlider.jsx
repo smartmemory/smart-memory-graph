@@ -85,11 +85,11 @@ export default function TimeTravelSlider({ onTimeChange, onClose, asOfTime, load
       />
 
       <div className="flex items-center justify-between mt-1.5">
-        <span className="text-[10px] text-muted-foreground dark:text-slate-500">30 days ago</span>
+        <span className="text-[10px] text-muted-foreground dark:text-slate-400">30 days ago</span>
         <span className={`text-xs font-medium ${!asOfTime ? 'text-green-700 dark:text-green-400' : 'text-purple-700 dark:text-purple-400'}`}>
           {formatted}
         </span>
-        <span className="text-[10px] text-muted-foreground dark:text-slate-500">Now</span>
+        <span className="text-[10px] text-muted-foreground dark:text-slate-400">Now</span>
       </div>
       {preview && preview !== appliedTime && !error && <p className="text-xs">Selected {new Date(preview).toLocaleString()}</p>}
       {loading && <p role="status" className="text-xs">Loading historical snapshot…</p>}

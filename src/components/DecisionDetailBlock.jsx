@@ -5,6 +5,7 @@ import {
   isDecisionNode,
   DECISION_TYPES,
 } from '../core/decisionStyles';
+import { textOnDark } from '../core/graphColors';
 
 /**
  * Decision-specific detail-panel block.
@@ -140,10 +141,11 @@ export default function DecisionDetailBlock({ node, rippleCanvas, adapter, onCha
           data-testid="decision-status-badge"
           className={`text-[10px] px-2 py-0.5 rounded-full ${statusMissing
             ? 'bg-muted text-muted-foreground dark:bg-slate-800 dark:text-slate-400'
-            : 'font-bold uppercase tracking-wide'}`}
+            : 'font-bold uppercase tracking-wide text-[color:var(--sm-hue)] dark:text-[color:var(--sm-hue-dark)]'}`}
           style={statusMissing ? undefined : {
             backgroundColor: status.color + '22',
-            color: status.color,
+            '--sm-hue': status.color,
+            '--sm-hue-dark': textOnDark(status.color),
             border: `1px ${status.border_style} ${status.color}`,
           }}
         >
@@ -155,7 +157,7 @@ export default function DecisionDetailBlock({ node, rippleCanvas, adapter, onCha
 
       {node.decision_type && DECISION_TYPES.includes(node.decision_type) && (
         <div className="text-xs text-foreground dark:text-slate-300">
-          <span className="text-muted-foreground dark:text-slate-500">Type:</span>{' '}
+          <span className="text-muted-foreground dark:text-slate-400">Type:</span>{' '}
           <span className="capitalize">{node.decision_type}</span>
         </div>
       )}
@@ -177,7 +179,7 @@ export default function DecisionDetailBlock({ node, rippleCanvas, adapter, onCha
       <div data-testid="decision-chain-block" className="space-y-1">
         {supersedes.length > 0 && (
           <div className="text-xs">
-            <span className="text-muted-foreground dark:text-slate-500">Supersedes:</span>
+            <span className="text-muted-foreground dark:text-slate-400">Supersedes:</span>
             <ul className="ml-3 mt-0.5 space-y-0.5">
               {supersedes.map((id) => (
                 <li key={id}>
@@ -196,7 +198,7 @@ export default function DecisionDetailBlock({ node, rippleCanvas, adapter, onCha
         )}
         {supersededBy && (
           <div className="text-xs">
-            <span className="text-muted-foreground dark:text-slate-500">Superseded by:</span>{' '}
+            <span className="text-muted-foreground dark:text-slate-400">Superseded by:</span>{' '}
             <button
               disabled={!onSelectId}
                     onClick={() => onSelectId?.(supersededBy)}
@@ -288,7 +290,7 @@ export default function DecisionDetailBlock({ node, rippleCanvas, adapter, onCha
           <div className="text-[11px] text-red-700 dark:text-red-400">{provenance._error}</div>
         ) : (
           <div data-testid="decision-provenance" className="text-xs text-foreground dark:text-slate-300 space-y-0.5">
-            <div className="text-muted-foreground dark:text-slate-500">Provenance</div>
+            <div className="text-muted-foreground dark:text-slate-400">Provenance</div>
             {provenance.evidence?.length > 0 && (
               <div className="text-[11px]">Evidence: {provenance.evidence.length} items</div>
             )}

@@ -1,4 +1,4 @@
-import { getNodeColor } from '../core/graphColors';
+import { getNodeColor, textOnDark } from '../core/graphColors';
 
 export default function NodeTooltip({ node, position }) {
   if (!node || !position) return null;
@@ -15,7 +15,7 @@ export default function NodeTooltip({ node, position }) {
         <span className="text-xs font-medium text-foreground dark:text-slate-100 truncate">{node.label}</span>
       </div>
       <div className="flex items-center gap-2 text-[10px] text-muted-foreground dark:text-slate-400">
-        <span className="capitalize" style={{ color }}>{node.type}</span>
+        <span className="capitalize text-[color:var(--sm-hue)] dark:text-[color:var(--sm-hue-dark)]" style={{ '--sm-hue': color, '--sm-hue-dark': textOnDark(color) }}>{node.type}</span>
         {node.confidence != null && (
           <>
             <span>&middot;</span>
@@ -24,7 +24,7 @@ export default function NodeTooltip({ node, position }) {
         )}
       </div>
       {node.content && (
-        <p className="text-[10px] text-muted-foreground dark:text-slate-500 mt-1 line-clamp-2">{node.content}</p>
+        <p className="text-[10px] text-muted-foreground dark:text-slate-400 mt-1 line-clamp-2">{node.content}</p>
       )}
     </div>
   );

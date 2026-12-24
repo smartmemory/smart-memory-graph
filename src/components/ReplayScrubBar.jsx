@@ -126,8 +126,8 @@ export default function ReplayScrubBar({ clock, style }) {
             key={s}
             onClick={() => setSpeed(s)}
             style={{
-              background: speed === s ? tokenColor('primary', '#0891b2') : tokenColor('muted', '#374151'),
-              color: speed === s ? tokenColor('primary-foreground', '#e5e7eb') : tokenColor('foreground', '#e5e7eb'),
+              background: speed === s ? tokenColor('primary', '#0e7490') : tokenColor('muted', '#374151'),
+              color: speed === s ? tokenColor('primary-foreground', '#ffffff') : tokenColor('foreground', '#e5e7eb'),
               border: 'none',
               padding: '4px 8px',
               borderRadius: 4,

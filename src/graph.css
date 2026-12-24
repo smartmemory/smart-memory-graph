@@ -24,7 +24,7 @@
 .sm-ask-answer-notice { white-space: pre-line; margin-top: 0.5rem; }
 .sm-ask-reasoning summary { cursor: pointer; color: hsl(var(--muted-foreground, 215 20.22% 65.1%)); }
 .sm-ask-reasoning p { margin: 0.375rem 0 0; color: hsl(var(--secondary-foreground, 212.73 26.83% 83.92%)); line-height: 1.5; }
-.sm-ask-section-title { margin: 0 0 0.375rem; font-size: 0.6875rem; letter-spacing: 0.05em; text-transform: uppercase; color: hsl(var(--muted-foreground, 215.38 16.32% 46.86%)); }
+.sm-ask-section-title { margin: 0 0 0.375rem; font-size: 0.6875rem; letter-spacing: 0.05em; text-transform: uppercase; color: hsl(var(--muted-foreground, 215 20.22% 65.1%)); }
 .sm-ask-relations-summary { cursor: pointer; }
 .sm-ask-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.25rem; }
 .sm-ask-row { display: flex; width: 100%; gap: 0.5rem; align-items: baseline; padding: 0.4375rem 0.5rem; border: 1px solid hsl(var(--border, 217.24 32.58% 17.45%)); border-radius: 0.375rem; background: hsl(var(--card, 220.59 50% 13.33%)); color: inherit; font: inherit; text-align: left; cursor: pointer; }
@@ -33,8 +33,10 @@
 .sm-ask-row-content { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sm-ask-related-text { white-space: normal; overflow: visible; text-overflow: clip; }
 .sm-ask-citation { display: inline; padding: 0; border: 0; background: none; color: hsl(var(--primary, 217.22 91.22% 59.8%)); font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+/* Dark: the accent made for text. `--primary` is a button fill there, too dim for words. The classes are the design system's light themes. */
+.sm-ask-citation:not(:disabled):not(:where(.light, .light *, .theme-ocean-light, .theme-ocean-light *)) { color: hsl(var(--ring, 217.22 91.22% 59.8%)); }
 .sm-ask-citation:disabled { color: inherit; text-decoration: none; cursor: default; }
-.sm-ask-citation-unresolved { color: hsl(var(--muted-foreground, 215.4 16.3% 46.9%)); font-size: 0.85em; text-decoration: underline dotted; text-underline-offset: 2px; cursor: help; }
+.sm-ask-citation-unresolved { color: hsl(var(--muted-foreground, 215 20.22% 65.1%)); font-size: 0.85em; text-decoration: underline dotted; text-underline-offset: 2px; cursor: help; }
 .sm-ask-relation-source, .sm-ask-relation-target { color: hsl(var(--foreground, 214.29 31.82% 91.37%)); }
 .sm-ask-relation-type { color: hsl(var(--info, 198.44 93.2% 59.61%)); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.6875rem; }
 .sm-ask-partial { margin: 0; padding: 0.4375rem 0.5rem; border: 1px solid hsl(var(--warning, 38 92% 50%)); border-radius: 0.375rem; color: hsl(var(--foreground, 214.29 31.82% 91.37%)); }
@@ -42,5 +44,5 @@
 .sm-ask-decision-row { border-color: hsl(var(--ring, 217.22 91.22% 59.8%)); }
 .sm-ask-decision-row .sm-ask-row-content { overflow: visible; text-overflow: clip; white-space: normal; font-size: 0.9375rem; line-height: 1.5; }
 .sm-ask-decision-line { margin: 0; color: hsl(var(--secondary-foreground, 212.73 26.83% 83.92%)); line-height: 1.5; }
-.sm-ask-decision-label { margin-right: 0.25rem; font-size: 0.6875rem; letter-spacing: 0.05em; text-transform: uppercase; color: hsl(var(--muted-foreground, 215.38 16.32% 46.86%)); }
+.sm-ask-decision-label { margin-right: 0.25rem; font-size: 0.6875rem; letter-spacing: 0.05em; text-transform: uppercase; color: hsl(var(--muted-foreground, 215 20.22% 65.1%)); }
 .sm-ask-empty { margin: 0; color: hsl(var(--muted-foreground, 215 20.22% 65.1%)); }

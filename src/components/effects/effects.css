@@ -242,7 +242,7 @@
 .de-frame-heading .de-display { margin-left: auto; }
 .de-list { list-style: none; margin: 0; padding: 0; }
 .de-list-row { display: grid; gap: 4px; padding: var(--de-gap) var(--de-pad); border-bottom: 1px solid var(--de-border); }
-.de-list-row[data-retired] { opacity: .7; }
+.de-list-row[data-retired] { opacity: .7; --de-muted: light-dark(hsl(var(--muted-foreground, 215.3 19.3% 34.5%)), var(--de-ink)); }
 .de-list-row[data-ghost] { background: var(--de-ghost); }
 .de-list-row[data-review] { background: var(--de-review); }
 .de-list-row[data-conflict] { background: color-mix(in srgb, var(--de-danger) 22%, var(--de-card)); }

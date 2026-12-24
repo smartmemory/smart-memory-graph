@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased - Small texts are readable in Dark (BUG-GRAPH-DARK-SMALL-TEXT-FAINT-1, 2026-12-25)
+
+- fix: in Dark every text of the graph panels has at least 4.5:1 on the background it stands on, and every icon 3:1, also under the pointer: counts, "All | None", type words, hints, legends, menus, timestamps, ids and empty states. Light, layout and words are unchanged.
+- fix: a type or status word drawn in the colour of its data is lightened in Dark just enough to read on its own tint (`textOnDark` in `core/graphColors.js`). Dots, borders and the canvas keep the colour itself.
+- fix: the pressed "Path" and "Link" buttons and the hovered delete confirm are one shade deeper in Dark, so their white words read.
+- fix: Ask panel, run log and replay bar: the same on a host without the design tokens. A citation in the Ask panel takes the accent made for text in Dark. In the Effects list the small words of a replaced row stay readable.
+- test: `tests/darkContrast.test.js` reads the JSX of every component and measures each text and icon it finds.
+
 ## Unreleased - Effects: plain words, and headings clear of the buttons (BUG-WEB-EFFECTS-VIEW-UNREADABLE-AT-SIZE-1, 2026-12-24)
 
 - fix: no rule tags on screen. A card to review says "Would need review" instead of "R1 · would need review", the review lists give the rule's own name, and a ripple line says "<rule> triggers review of <rule>" on hover and in the list view.
