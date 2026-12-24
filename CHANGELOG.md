@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - Replay reaches the end of the run (BUG-GRAPH-REPLAY-END-NOT-REACHED-1, 2026-12-25)
+
+- fix: the slider of the replay bar goes to the last event of the run, whatever its length, so the last part is drawn. Before, it moved in fixed steps of 0.05 s and stopped at the last step before the end (4.60 of 4.63 s).
+- fix: Play stops on the last event and shows Play again. Before, the clock ran on past the end. Pressing Play there starts from the beginning. A run that is still sending goes on by itself, and a run being followed keeps following.
+- the arrow keys still move 0.05 s. Screen readers hear the position as a time.
+
 ## Unreleased - Small texts are readable in Dark (BUG-GRAPH-DARK-SMALL-TEXT-FAINT-1, 2026-12-25)
 
 - fix: in Dark every text of the graph panels has at least 4.5:1 on the background it stands on, and every icon 3:1, also under the pointer: counts, "All | None", type words, hints, legends, menus, timestamps, ids and empty states. Light, layout and words are unchanged.

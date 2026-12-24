@@ -13,6 +13,10 @@ import { tokenColor } from '../core/themeColors';
 
 const SPEEDS = [0.5, 1, 2];
 
+// Seconds one arrow key press moves. Set here because with step="any" each browser picks its own (Firefox: a whole second).
+const ARROW_STEP_SEC = 0.05;
+const ARROW_DIRECTION = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 };
+
 function fmtSeconds(seconds) {
   if (typeof seconds !== 'number' || !Number.isFinite(seconds)) return '0:00';
   const totalMs = Math.max(0, Math.round(seconds * 1000));
@@ -54,14 +58,22 @@ export default function ReplayScrubBar({ clock, style }) {
     return raw;
   }, [now, firstTs, isReady, durationSec]);
 
-  const handleSeek = useCallback(
-    (e) => {
+  // The one place that turns a slider value into a time. The end of the slider is the last event itself, not a sum that
+  // may round to just before it.
+  const seekTo = useCallback(
+    (elapsed) => {
       if (!isReady || firstTs == null) return;
-      const elapsed = Number(e.target.value);
-      seek(firstTs + elapsed);
+      seek(elapsed >= durationSec ? lastTs : firstTs + Math.max(0, elapsed));
     },
-    [seek, firstTs, isReady],
+    [seek, firstTs, lastTs, durationSec, isReady],
   );
+
+  const handleArrow = (e) => {
+    const direction = ARROW_DIRECTION[e.key];
+    if (!direction || e.altKey || e.ctrlKey || e.metaKey) return;
+    e.preventDefault();
+    seekTo(elapsedSec + direction * ARROW_STEP_SEC);
+  };
 
   const togglePlay = useCallback(() => {
     if (paused) play();
@@ -111,12 +123,14 @@ export default function ReplayScrubBar({ clock, style }) {
         type="range"
         min={0}
         max={Math.max(0, durationSec)}
-        step={0.05}
+        step="any" // a fixed step cannot land on the end of a measured length
         value={Math.min(elapsedSec, durationSec)}
-        onChange={handleSeek}
+        onChange={(e) => seekTo(Number(e.target.value))}
+        onKeyDown={handleArrow}
         disabled={!isReady || durationSec === 0}
         style={{ flex: 1, minWidth: 100 }}
         aria-label="Seek replay position"
+        aria-valuetext={`${fmtSeconds(elapsedSec)} of ${fmtSeconds(durationSec)}`}
       />
 
       <span style={{ display: 'flex', gap: 4 }}>

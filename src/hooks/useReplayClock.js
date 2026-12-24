@@ -19,6 +19,7 @@
  *     durationSec, // lastTs - firstTs (or 0)
  *     following,   // true while follow mode releases every arriving event at once
  *     pause(), play(), setSpeed(s), seek(ts),
+ *                  // playback stops on the last event (not while following); play() there starts from the beginning
  *     subscribe(cb) → unsubscribe()    // cb(event) per released event
  *   }
  *
@@ -207,12 +208,15 @@ export function useReplayClock({
   useEffect(() => {
     if (!enabled) return undefined;
     intervalRef.current = setInterval(() => {
+      const wasPlaying = !clockRef.current.paused;
       const released = clockRef.current.tick(tickMs);
+      // Following a run waits at its end for the next event instead of stopping.
+      if (!followingRef.current) clockRef.current.stopAtEnd();
       if (released.length > 0) {
         fanoutEvents(released);
         sync();
-      } else if (!clockRef.current.paused) {
-        sync(); // refresh `now` even when no events released
+      } else if (wasPlaying) {
+        sync(); // refresh `now` (and a stop at the end) even when no events released
       }
     }, tickMs);
     return () => {
@@ -222,11 +226,6 @@ export function useReplayClock({
   }, [enabled, tickMs, fanoutEvents, sync]);
 
   // --- Imperative controls (stable identities) ---
-  const play = useCallback(() => {
-    clockRef.current.play();
-    sync();
-  }, [sync]);
-
   const pause = useCallback(() => {
     clockRef.current.pause();
     followingRef.current = false;
@@ -249,6 +248,13 @@ export function useReplayClock({
     // Bump resetGeneration so memoized consumers see the discontinuity.
     sync({ resetGeneration: snapshotRef.current.resetGeneration + 1, following: false });
   }, [fanoutEvents, fanoutReset, sync]);
+
+  const play = useCallback(() => {
+    const c = clockRef.current;
+    if (c.paused && c.isAtEnd && c.durationSec > 0) seek(c.firstTs);
+    c.play();
+    sync();
+  }, [seek, sync]);
 
   const subscribe = useCallback((cb) => {
     subscribersRef.current.add(cb);

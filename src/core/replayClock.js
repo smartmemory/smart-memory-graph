@@ -52,6 +52,8 @@ export class ReplayClock {
     /** Events inserted behind the released cursor since the last advanceTo()/seek(). tick() never releases them;
      *  advanceTo() does, so follow mode never loses an out-of-order arrival. */
     this._late = [];
+    /** True while the clock is paused because playback ran out of events (stopAtEnd), not because someone paused it. */
+    this._stoppedAtEnd = false;
   }
 
   /**
@@ -108,6 +110,8 @@ export class ReplayClock {
     if (this.now === null) {
       this.now = ts;
     }
+    // A run that is still sending goes on after a stop at its end.
+    if (this._stoppedAtEnd && this._releasedIdx < this._events.length) this.play();
     return true;
   }
 
@@ -159,10 +163,25 @@ export class ReplayClock {
 
   play() {
     this.paused = false;
+    this._stoppedAtEnd = false;
   }
 
   pause() {
     this.paused = true;
+    this._stoppedAtEnd = false;
+  }
+
+  /** True when every event is released and the playhead is at or past the last one. */
+  get isAtEnd() {
+    return this._events.length > 0 && this._releasedIdx === this._events.length && this.now >= this.lastTs;
+  }
+
+  /** Stop playback on the last event once it is reached. The caller asks after tick(), which itself never stops. */
+  stopAtEnd() {
+    if (this.paused || !this.isAtEnd) return;
+    this.now = this.lastTs;
+    this.paused = true;
+    this._stoppedAtEnd = true;
   }
 
   setSpeed(speed) {
