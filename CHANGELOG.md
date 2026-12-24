@@ -4,6 +4,7 @@
 
 - fix: the slider of the replay bar goes to the last event of the run, whatever its length, so the last part is drawn. Before, it moved in fixed steps of 0.05 s and stopped at the last step before the end (4.60 of 4.63 s).
 - fix: Play stops on the last event and shows Play again. Before, the clock ran on past the end. Pressing Play there starts from the beginning. A run that is still sending goes on by itself, and a run being followed keeps following.
+- fix: after such a stop, moving the slider keeps the replay paused there. Before, the next event that arrived started it again (BUG-GRAPH-REPLAY-END-NOT-REACHED-1-PLFIX-1).
 - the arrow keys still move 0.05 s. Screen readers hear the position as a time.
 
 ## Unreleased - Small texts are readable in Dark (BUG-GRAPH-DARK-SMALL-TEXT-FAINT-1, 2026-12-25)

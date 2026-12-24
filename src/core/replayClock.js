@@ -202,6 +202,7 @@ export class ReplayClock {
     this.now = targetTs;
     this._releasedIdx = 0;
     this._late = [];
+    this._stoppedAtEnd = false; // the position is chosen now: a later arrival does not start playback
     return this._releaseUpTo(targetTs);
   }
 
