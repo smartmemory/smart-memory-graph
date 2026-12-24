@@ -1,12 +1,12 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import EffectsViewport from './EffectsViewport';
-import { areaTitle, cardDateFormatter, cardFace, cardKind, FOOT, groupFace, nodeState, reviewMeta, textMeasurer, wordsOf } from './cards';
+import { areaTitle, cardDateFormatter, cardFace, cardKind, FOOT, groupFace, nameOf, nodeState, reviewLabel, textMeasurer, wordsOf } from './cards';
 import { effectsLayout, isBoxed } from './mapLayout';
 import { TOP } from './layeredLayout';
 import { WORDS } from './layeredRoutes';
 import { groupsTitle, stepTitle } from './folds';
 
-export { areaTitle, cardDateFormatter, cardKind, clipLabel, formatDate, nodeSize, nodeState, reviewLabel } from './cards';
+export { areaTitle, cardDateFormatter, cardKind, clipLabel, formatDate, nameOf, nodeSize, nodeState, reviewLabel } from './cards';
 
 const CORNER = 8;
 
@@ -73,12 +73,12 @@ export function pathData(points) {
   }).join('');
 }
 
-function EdgeWords({ edge, geometry: { x, y, width: w }, onConflict, onSuggestion }) {
+function EdgeWords({ edge, ends, geometry: { x, y, width: w }, onConflict, onSuggestion }) {
   const words = wordsOf(edge);
   if (!words) return null;
   if (edge.suggestion || edge.partner) return <foreignObject x={x - w / 2} y={y - WORDS / 2} width={w} height={WORDS}>
     {edge.suggestion
-      ? <button className="de-link-button" aria-label={`Link details: ${edge.source} to ${edge.target}`} onClick={() => onSuggestion(edge.suggestion)}>{words}</button>
+      ? <button className="de-link-button" aria-label={`Link details: ${ends[0]} to ${ends[1]}`} onClick={() => onSuggestion(edge.suggestion)}>{words}</button>
       : <button className="de-link-button" onClick={() => onConflict(edge.partner)}>{words}</button>}
   </foreignObject>;
   return <g className="de-edge-label">
@@ -87,15 +87,15 @@ function EdgeWords({ edge, geometry: { x, y, width: w }, onConflict, onSuggestio
   </g>;
 }
 
-function Edge({ edge, geometry, marker, dim, near, ...actions }) {
+function Edge({ edge, ends, geometry, marker, dim, near, ...actions }) {
   if (!geometry) return null;
   const own = near != null && (edge.source === near || edge.target === near);
   const stale = !edge.partner && edge.freshness?.stale;
   return <g data-edge={edge.kind} data-source={edge.source} data-target={edge.target} data-own={own || undefined}
     data-quiet={(near != null && !own) || undefined} className={'de-edge de-' + edge.kind} data-dimmed={dim || undefined}>
-    <title>{edge.suggestion ? 'Suggested by decision dependencies' : edge.label}{stale ? ' · stale' : ''}</title>
+    <title>{edge.suggestion ? 'Suggested by decision dependencies' : edge.kind === 'ripple' ? ends.join(' ' + edge.label + ' ') : edge.label}{stale ? ' · stale' : ''}</title>
     <path d={pathData(geometry.points)} strokeDasharray={edge.dashed ? '7 3' : undefined} markerEnd={'url(#' + marker + ')'} />
-    <EdgeWords edge={edge} geometry={geometry} {...actions} />
+    <EdgeWords edge={edge} ends={ends} geometry={geometry} {...actions} />
   </g>;
 }
 
@@ -182,7 +182,7 @@ function useCards({ nodes, dateNodes, effects, date, choices, groups, measure })
     return new Map(nodes.map(node => {
       const state = nodeState(node, effects, date, choices, cardDate, !groups);
       const tags = [...state.tags, ...(state.review?.freshness.stale ? ['◷ stale'] : [])];
-      const kind = !groups && state.review ? reviewMeta(state.review) : cardKind(node, boxed);
+      const kind = !groups && state.review ? reviewLabel(state.review.state) : cardKind(node, boxed);
       return [node.id, { state, tags, meta: (state.chosen && kind === 'Decision' ? '' : kind + ' · ') + cardDate(node.validFrom),
         face: cardFace(node, (state.ghost ? 'Draft: ' : '') + node.label, tags, measure) }];
     }));
@@ -242,7 +242,7 @@ export default function EffectsCanvas({ loading, dateNodes = null, nodes, links,
     <g {...watch}>
       {groups && <AreaBoxes graph={graph} />}
       <StepTitles graph={graph} reach={reach} stacks={stacks} />
-      {drawn.links.map((edge, i) => <Edge key={i} edge={edge} geometry={graph.edge(edge.source, edge.target, i)} near={on}
+      {drawn.links.map((edge, i) => <Edge ends={[nameOf(byId.get(edge.source)), nameOf(byId.get(edge.target))]} key={i} edge={edge} geometry={graph.edge(edge.source, edge.target, i)} near={on}
         dim={path.length > 0 && edge.kind !== 'why'} marker={id + (MARKERS[edge.kind] || 'link')} onConflict={onConflict} onSuggestion={onSuggestion} />)}
       {groups && <AreaBoxes graph={graph} titles />}
       {graph.order().flatMap(key => {

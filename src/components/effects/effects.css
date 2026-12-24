@@ -181,11 +181,13 @@
 .de-choices p { margin: 4px 0; font-size: var(--de-text-ui); line-height: var(--de-lh-ui); color: var(--de-muted); }
 .de-choices input[data-host-ui] { min-width: 0; width: 100%; }
 .de-choices input:not([data-host-ui]) { min-width: 0; width: 100%; background: var(--de-bg); color: var(--de-ink); border: 1px solid var(--de-line); border-radius: 5px; padding: 5px; }
-.de-scroll { position: relative; overflow: hidden; }
+/* The zoom buttons have a row of their own: over the drawing they hid its column headings. The buttons that say the
+ * drawing goes on are placed on the whole block, so the upper ones stand in that row too. */
+.de-scroll { position: relative; overflow: hidden; display: flex; flex-direction: column; }
+.de-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; }
 .de-canvas { position: absolute; inset: 0; height: 100%; touch-action: none; cursor: grab; user-select: none; }
 .de-canvas:active { cursor: grabbing; }
-/* A solid ground: a host's outline button is see-through, and a zoomed card can lie under it. */
-.de-zoom { position: absolute; top: var(--de-gap); left: var(--de-gap); z-index: 1; display: flex; gap: 4px; background: var(--de-bg); border-radius: 6px; box-shadow: 0 0 0 4px var(--de-bg); }
+.de-zoom { display: flex; gap: 4px; padding: var(--de-gap) var(--de-gap) 4px; }
 .de-zoom button:not([data-host-ui]) { min-width: 34px; box-shadow: 0 1px 3px color-mix(in srgb, var(--de-ink) 12%, transparent); }
 .de-time { display: flex; gap: var(--de-gap) var(--de-pad); padding: var(--de-gap) var(--de-pad); background: var(--de-card); }
 .de-date-label { align-self: flex-start; display: flex; align-items: baseline; gap: 8px; color: var(--de-muted); font-size: var(--de-text-meta); line-height: var(--de-lh-meta); }
@@ -312,5 +314,5 @@
 .de-more[data-side=left] { bottom: 8px; left: var(--de-gap); }
 .de-more[data-side=above] { top: var(--de-gap); left: 50%; transform: translateX(-50%); }
 .de-more[data-side=below] { bottom: 8px; left: 50%; transform: translateX(-50%); }
-@media (max-width: 650px) { .de-more[data-side=right] { top: auto; bottom: 8px; } .de-more[data-side=below] { bottom: 46px; } }
+@media (max-width: 650px) { .de-more[data-side=above] { left: auto; right: var(--de-gap); transform: none; } .de-more[data-side=right] { top: auto; bottom: 8px; } .de-more[data-side=below] { bottom: 46px; } }
 @media (prefers-reduced-motion: no-preference) { .de-canvas [data-node], .de-canvas .de-edge { transition: opacity .12s; } }

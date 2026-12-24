@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Button, Checkbox, Input } from './ui';
-import { cardDateFormatter, clipLabel, formatDate, FreshnessChip, nodeState, reviewLabel } from './EffectsCanvas';
+import { cardDateFormatter, clipLabel, formatDate, FreshnessChip, nameOf, nodeState, reviewLabel } from './EffectsCanvas';
 
 const dayMs = 86400000;
 const day = date => Date.parse(date + 'T00:00:00Z') / dayMs;
@@ -193,7 +193,7 @@ function nextStep(effects, unsettled, review, onSave, canSave, dropsOpen) {
  *  (WEB-REFINE-EFFECTS-1). Only what the preview lists: nothing here says another decision is unaffected. */
 function ChangeNames({ effects, review, labels, onSelect }) {
   if (!labels) return null;
-  const name = id => labels.get(id) || id;
+  const name = id => nameOf({ label: labels.get(id) });
   const pick = id => <Button variant="link" size="sm" className="de-name" data-select={id} disabled={!onSelect}
     onClick={() => onSelect?.(id)} title={name(id)}>{clipLabel(name(id), 120)}</Button>;
   return <>
@@ -201,7 +201,7 @@ function ChangeNames({ effects, review, labels, onSelect }) {
       <ul>{effects.replaces.map(id => <li key={id}>{pick(id)}</li>)}</ul></div>}
     {review.length > 0 && <div className="de-names"><small>Would need review</small>
       <ul>{review.map(r => <li key={r.id}>{pick(r.id)}
-        <span className="de-meta">R{r.hop} · depends on {pick(r.via)}</span></li>)}</ul></div>}
+        <span className="de-meta">Depends on {pick(r.via)}</span></li>)}</ul></div>}
   </>;
 }
 

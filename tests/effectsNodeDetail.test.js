@@ -113,7 +113,8 @@ it('R1 review labels distinguish proposed and standing obligations', () => {
     const review = [{ id: 'base', state, hop: 1, freshness: computed }];
     expect(card(data.nodes[3], { effects: { ...effects, review } })).toContain('>' + label + '<');
     const html = renderToStaticMarkup(createElement(EffectsCanvas, canvasProps([data.nodes[3]], { review })));
-    expect(html).toContain('R1 · ' + label.toLowerCase());
+    expect(html).toContain('>' + label + ' · ');
+    expect(html).not.toMatch(/\bR1\b/);
   }
 });
 

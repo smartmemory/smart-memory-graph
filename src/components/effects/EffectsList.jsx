@@ -5,7 +5,7 @@
 // and date, the links it starts (named, as buttons to the other decision) and how many links point at it. Built from
 // the canvas's own props, so switching between Graph and List never reads anything again.
 
-import { cardDateFormatter, cardKind, clipLabel, nodeState } from './EffectsCanvas';
+import { cardDateFormatter, cardKind, clipLabel, nameOf, nodeState } from './EffectsCanvas';
 
 // =============================================================================
 // 1. Rows
@@ -38,7 +38,7 @@ function groupByLabel(items) {
 
 const heading = label => label.charAt(0).toUpperCase() + label.slice(1);
 // Plural verbs for the link labels the views draw; any other label is shown as it is.
-const PLURAL = { 'depends on': 'depend on', replaces: 'replace' };
+const PLURAL = { 'depends on': 'depend on', replaces: 'replace', 'triggers review of': 'trigger review of' };
 
 function incomingLine(label, items) {
   const noun = items.every(i => i.other.type === 'decision' || !i.other.type) ? 'decision' : 'item';
@@ -68,7 +68,7 @@ export default function EffectsList({ nodes, links, effects, date, choices = {},
         data-conflict={state.partner || undefined} data-retired={state.fading || undefined} data-review={state.review?.hop}>
         <span className="de-meta">{cardKind(node)} · {cardDate(node.validFrom)}</span>
         <button type="button" className="de-list-title" data-select={node.id} onClick={() => onSelect(node.id)}>
-          {(state.ghost ? 'Draft: ' : '') + String(node.label || node.id).trim()}</button>
+          {(state.ghost ? 'Draft: ' : '') + nameOf(node)}</button>
         {(state.tags.length > 0 || state.review?.freshness.stale) && <span className="de-tags">{state.tags.map(tag => <span key={tag}>{tag}</span>)}
           {state.review?.freshness.stale && <span>◷ stale</span>}</span>}
         {groupByLabel(outgoing).map(([label, items]) => <div key={'out:' + label} className="de-list-group" data-direction="outgoing">
