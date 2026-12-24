@@ -1,49 +1,18 @@
-import { useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import EffectsViewport from './EffectsViewport';
-import dagre from 'dagre';
-import { dependencyLayout, packedLayout, SMALL_MAP } from './mapLayout';
+import { areaTitle, cardDateFormatter, cardFace, cardKind, FOOT, groupFace, nodeState, reviewMeta, textMeasurer, wordsOf } from './cards';
+import { effectsLayout, isBoxed } from './mapLayout';
+import { TOP } from './layeredLayout';
+import { WORDS } from './layeredRoutes';
+import { groupsTitle, stepTitle } from './folds';
 
-// A decision card has room for four lines of its text (polish round 3); a source note is a small chip.
-const width = 224;
-const height = 150;
-const LABEL_CHARS = 96;
+export { areaTitle, cardDateFormatter, cardKind, clipLabel, formatDate, nodeSize, nodeState, reviewLabel } from './cards';
 
-export const nodeSize = node => node.type === 'note' ? { width: 150, height: 44 } : { width, height };
+const CORNER = 8;
 
-/** A card's text cut at a word boundary with an ellipsis, never mid-word. The full text stays in the hover title and
- *  the detail panel; stored data is untouched. */
-export function clipLabel(text, max = LABEL_CHARS) {
-  const value = String(text || '').trim();
-  if (value.length <= max) return value;
-  const space = value.slice(0, max + 1).lastIndexOf(' ');
-  const cut = space >= max * 0.6 ? space : max;
-  return value.slice(0, cut).replace(/[\s,;:.\-\u2013\u2014(]+$/, '') + '\u2026';
-}
-
-// `groups`: the all-decisions map packs each area (a decision's domain) into a labelled box, the boxes in rows that
-// fill the canvas width (mapLayout.js). Without areas it is the plain left-to-right layout.
-function layout(nodes, links, extras, groups, aspect) {
-  // WEB-REFINE-EFFECTS-1: a small map is one dependency graph with the area named on each card (no boxes).
-  if (groups && nodes.some(n => n.area)) {
-    return nodes.length > SMALL_MAP ? packedLayout(nodes, links, nodeSize, aspect) : dependencyLayout(nodes, links, nodeSize);
-  }
-  const graph = new dagre.graphlib.Graph({ multigraph: true });
-  graph.setGraph({ rankdir: 'LR', ranksep: 28, nodesep: 30, marginx: 22, marginy: 24 });
-  graph.setDefaultEdgeLabel(() => ({}));
-  nodes.forEach(n => graph.setNode(n.id, nodeSize(n)));
-  links.forEach((link, i) => graph.setEdge(link.source, link.target,
-    { width: Math.max(32, link.label.length * 7 + 12), height: 22, labelpos: 'c' }, String(i)));
-  extras.forEach(({ key, anchor }) => {
-    graph.setNode(key, { width: 158, height: 44 });
-    if (graph.hasNode(anchor)) graph.setEdge(anchor, key, {});
-  });
-  dagre.layout(graph);
-  return graph;
-}
-
-export function areaTitle(area) {
-  return area.replace(/[-_]+/g, ' ').replace(/^./, c => c.toUpperCase());
-}
+// =============================================================================
+// 1. Small parts
+// =============================================================================
 
 // The boxes are drawn under the links and their titles over them, so a link between areas never hides a title.
 function AreaBoxes({ graph, titles = false }) {
@@ -58,11 +27,14 @@ function AreaBoxes({ graph, titles = false }) {
   });
 }
 
-/** What a card is: its area when no box names it (WEB-REFINE-EFFECTS-1), else its kind. */
-export function cardKind(node, graph = null) {
-  if (node.type === 'note') return 'Source note';
-  if (node.type === 'entity') return 'Subject';
-  return node.area && !graph?.areas ? areaTitle(node.area) : 'Decision';
+function StepTitles({ graph, reach, stacks }) {
+  if (!reach) return null;
+  const byKey = new Map(stacks.map(s => [s.key, s]));
+  const total = (ids, what) => ids.reduce((sum, id) => sum + byKey.get(id)[what], 0);
+  return graph.steps().map(step => {
+    const title = step.ids.every(id => byKey.has(id)) ? groupsTitle(step.step, total(step.ids, 'count'), total(step.ids, 'suggested')) : stepTitle(step, reach);
+    return title && <text key={step.step} className="de-column-title" x={step.left + 1} y={TOP - 9}>{title}</text>;
+  });
 }
 
 export function FreshnessChip({ result }) {
@@ -75,116 +47,213 @@ export function FreshnessChip({ result }) {
 
 function markers(id) {
   return ['link', 'ripple', 'conflict', 'why', 'replaces'].map(kind =>
-    <marker key={kind} id={id + kind} viewBox="0 0 12 12" refX="11" refY="6"
-      markerWidth="9" markerHeight="9" orient="auto" className={'de-marker de-' + kind}>
+    <marker key={kind} id={id + kind} viewBox="0 0 12 12" refX="10.5" refY="6" markerUnits="userSpaceOnUse"
+      markerWidth="13" markerHeight="13" orient="auto" className={'de-marker de-' + kind}>
       <path d={kind === 'conflict' ? 'M0 1L8 6L0 11Z M10 1V11' : 'M1 1L10 6L1 11Z'} />
     </marker>);
 }
 
-function Edge({ edge, geometry, marker, dim, onConflict, onSuggestion }) {
-  const { x, y, points, width: w } = geometry;
-  const d = points.map((p, i) => (i ? 'L' : 'M') + p.x + ' ' + p.y).join(' ');
-  const hasButton = !!edge.partner;
-  return <g data-edge={edge.kind} data-source={edge.source} data-target={edge.target}
-    className={'de-edge de-' + edge.kind} data-dimmed={dim || undefined}>
-    <title>{edge.suggestion ? 'Suggested by decision dependencies' : edge.label}{!hasButton && edge.freshness?.stale ? ' · stale' : ''}</title>
-    <path d={d} strokeDasharray={edge.dashed ? '7 3' : undefined} markerEnd={'url(#' + marker + ')'} />
-    {edge.suggestion ? <foreignObject x={x - w / 2 - 6} y={y - 14} width={w + 12} height="30">
-      <button className="de-link-button" aria-label={`Link details: ${edge.source} to ${edge.target}`}
-        onClick={() => onSuggestion(edge.suggestion)}>{edge.label || 'ⓘ'}</button>
-    </foreignObject> : hasButton ? <foreignObject x={x - w / 2 - 6} y={y - 14} width={w + 12} height="30">
-      <button className="de-link-button" onClick={() => onConflict(edge.partner)}>{edge.label}</button>
-    </foreignObject> : <g className="de-edge-label">
-      <rect x={x - w / 2} y={y - 9} width={w} height="18" rx="8" />
-      <text x={x} y={y + 4} textAnchor="middle">{edge.label}</text>
-    </g>}
+// =============================================================================
+// 2. Links
+// =============================================================================
+
+/** Level and upright stretches with round corners. */
+export function pathData(points) {
+  const spots = points.filter((p, i) => !i || Math.hypot(p.x - points[i - 1].x, p.y - points[i - 1].y) > 0.5);
+  return spots.map((p, i) => {
+    if (!i) return 'M' + p.x + ' ' + p.y;
+    const next = spots[i + 1];
+    if (!next) return 'L' + p.x + ' ' + p.y;
+    const toward = q => {
+      const far = Math.hypot(q.x - p.x, q.y - p.y);
+      const step = Math.min(CORNER, far / 2) / far;
+      return (p.x + (q.x - p.x) * step) + ' ' + (p.y + (q.y - p.y) * step);
+    };
+    return 'L' + toward(spots[i - 1]) + 'Q' + p.x + ' ' + p.y + ' ' + toward(next);
+  }).join('');
+}
+
+function EdgeWords({ edge, geometry: { x, y, width: w }, onConflict, onSuggestion }) {
+  const words = wordsOf(edge);
+  if (!words) return null;
+  if (edge.suggestion || edge.partner) return <foreignObject x={x - w / 2} y={y - WORDS / 2} width={w} height={WORDS}>
+    {edge.suggestion
+      ? <button className="de-link-button" aria-label={`Link details: ${edge.source} to ${edge.target}`} onClick={() => onSuggestion(edge.suggestion)}>{words}</button>
+      : <button className="de-link-button" onClick={() => onConflict(edge.partner)}>{words}</button>}
+  </foreignObject>;
+  return <g className="de-edge-label">
+    <rect x={x - w / 2} y={y - 9} width={w} height="18" rx="4" />
+    <text x={x} y={y + 4} textAnchor="middle">{words}</text>
   </g>;
 }
 
-export function reviewLabel(state) {
-  if (state === 'preview') return 'Would need review';
-  if (state === 'checking') return 'Checking';
-  return 'Needs review';
+function Edge({ edge, geometry, marker, dim, near, ...actions }) {
+  if (!geometry) return null;
+  const own = near != null && (edge.source === near || edge.target === near);
+  const stale = !edge.partner && edge.freshness?.stale;
+  return <g data-edge={edge.kind} data-source={edge.source} data-target={edge.target} data-own={own || undefined}
+    data-quiet={(near != null && !own) || undefined} className={'de-edge de-' + edge.kind} data-dimmed={dim || undefined}>
+    <title>{edge.suggestion ? 'Suggested by decision dependencies' : edge.label}{stale ? ' · stale' : ''}</title>
+    <path d={pathData(geometry.points)} strokeDasharray={edge.dashed ? '7 3' : undefined} markerEnd={'url(#' + marker + ')'} />
+    <EdgeWords edge={edge} geometry={geometry} {...actions} />
+  </g>;
 }
 
-export function nodeState(node, effects, date, choices, cardDate = formatDate) {
-  const today = date === effects.today;
-  const focus = node.id === effects.focus;
-  const ghost = focus && effects.phase !== 'standing';
-  const held = ghost && effects.phase === 'held';
-  const review = today ? effects.review.find(r => r.id === node.id && r.state !== 'reviewed') : undefined;
-  const retiring = today && effects.phase === 'draft' && effects.replaces.includes(node.id);
-  const retired = node.retiredAt && node.retiredAt <= date;
-  const conflict = today && effects.conflicts.some(c => (focus || c.id === node.id) && !choices[c.id] && !c.resolution);
-  const tags = [];
-  if (ghost) tags.push(held ? 'held' : 'proposed');
-  if (retiring) tags.push('retiring');
-  if (retired) tags.push((node.retirement || 'replaced') + ' ' + cardDate(node.retiredAt));
-  if (conflict) tags.push('× conflict');
-  if (today && node.viaSuggested && (effects.suggestedLinks ?? 'dashed') === 'dashed') tags.push('via suggested link');
-  if (review) tags.push('R' + review.hop + ' · ' + reviewLabel(review.state).toLowerCase());
-  if ((node.ruleKind || node.check) && today) tags.push('check ' + ({ compiled: 'ok', unchecked: '?', stale: 'stale' })[node.check || 'unchecked']);
-  const partner = conflict && !focus;
-  return { ghost, held, partner, fading: !!(retiring || retired), review, tags };
+// =============================================================================
+// 3. Cards
+// =============================================================================
+
+function Card({ node, card, box, step, dim, quiet, onSelect }) {
+  const { state, face, meta } = card;
+  return <foreignObject x={box.x - box.width / 2} y={box.y - box.height / 2} width={box.width} height={box.height}
+    data-node={node.id} data-kind={node.type} data-dimmed={dim || undefined} data-quiet={quiet || undefined}>
+    <button className="de-node" data-kind={node.type} onClick={() => onSelect(node.id)} title={String(node.label || '').trim()}
+      data-conflict={state.partner || undefined} data-chosen={state.chosen || undefined}
+      data-ghost={state.ghost || undefined} data-retired={state.fading || undefined}
+      data-review={state.review?.hop} style={{ '--hop': state.review?.hop || 0 }}>
+      <span className="de-meta">{step >= 0 && <b className="de-step"> {step + 1} </b>}
+        {state.chosen && <b>Chosen decision · </b>}{meta}</span>
+      <strong>{face.title}</strong>
+      {card.tags.length > 0 && <span className="de-tags">{card.tags.map(tag => <span key={tag}>{tag}</span>)}</span>}
+    </button>
+  </foreignObject>;
 }
 
-export function formatDate(date) {
-  return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
-    .format(new Date(date + 'T00:00:00Z'));
+/** The buttons hung under a card: its fold, and what the server left out. */
+function Foot({ box, extras, dim, quiet }) {
+  return extras.map((extra, i) => <foreignObject key={extra.key} x={box.x - box.width / 2 + 10} width={box.width - 20} height={FOOT}
+    y={box.y + box.height / 2 + i * FOOT} data-stub={extra.stub || undefined} data-dimmed={dim || undefined} data-quiet={quiet || undefined}>
+    <button className="de-pill" onClick={extra.onClick} disabled={!extra.onClick} aria-expanded={extra.open}>
+      {extra.open != null && <span aria-hidden="true">{extra.open ? '− ' : '+ '}</span>}{extra.label}</button>
+  </foreignObject>);
 }
 
-// Use one calendar context for both ends of a replacement, even during replay.
-export function cardDateFormatter(nodes, today) {
-  const year = today.slice(0, 4);
-  const crossYear = nodes.some(n => n.validFrom?.slice(0, 4) !== year || (n.retiredAt && n.retiredAt.slice(0, 4) !== year));
-  return crossYear ? date => formatDate(date) + ' ' + date.slice(0, 4) : formatDate;
+const stackSays = stack => stack.label + (stack.note && ' (' + stack.note + ')');
+
+/** The decisions not drawn beside a box: how many, how they are tied to it, the strongest names. A click draws them. */
+function Stack({ stack, face, box, dim, quiet, onStack }) {
+  const says = stackSays(stack);
+  return <foreignObject x={box.x - box.width / 2} y={box.y - box.height / 2} width={box.width} height={box.height}
+    data-fold={stack.key} data-dimmed={dim || undefined} data-quiet={quiet || undefined}>
+    <button className="de-group" aria-expanded={false} onClick={() => onStack(stack.anchor)} aria-label={says + ': ' + stack.of + '. Open: ' + stack.names.join(' ')}
+      title={says + ': ' + stack.of + '\n\n' + stack.names.join('\n')}>
+      <strong><span aria-hidden="true">+ </span>{face.label}</strong>
+      {face.lines.map((line, i) => <span key={i} data-note={(face.noted && !i) || undefined}>{line}</span>)}
+    </button>
+  </foreignObject>;
 }
 
-export default function EffectsCanvas({ loading, dateNodes = null, nodes, links, effects, date, path, choices, extras, onSelect, onConflict, onSuggestion, groups = false, empty, maxFit }) {
-  const cardDate = cardDateFormatter(dateNodes ?? nodes, effects.today ?? date);
+/** The whole text over a card whose words were cut, while the keyboard is on it (the mouse gets the title). */
+function FullText({ node, card, box }) {
+  if (!card?.face.clipped) return null;
+  return <foreignObject className="de-full" aria-hidden="true" x={box.x - box.width / 2} y={box.y - box.height / 2} width={box.width} height={box.height}>
+    <div style={{ minHeight: box.height }}>{node.label}</div></foreignObject>;
+}
+
+function StackNames({ stack, box }) {
+  return <foreignObject className="de-full" aria-hidden="true" x={box.x - box.width / 2} y={box.y - box.height / 2} width={box.width} height={box.height}>
+    <div data-names><strong>{stackSays(stack)}</strong>{stack.names.map((name, i) => <span key={i}>{name}</span>)}</div></foreignObject>;
+}
+
+// =============================================================================
+// 4. The canvas
+// =============================================================================
+
+/** The canvas size and font once it is on the page; ``fonts`` counts up when a web font arrives. */
+function useRoom() {
+  const [room, setRoom] = useState(null);
+  const [fonts, setFonts] = useState(0);
+  useEffect(() => {
+    let live = true;
+    document.fonts?.ready.then(() => { if (live) setFonts(1); });
+    return () => { live = false; };
+  }, []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const measure = useMemo(() => textMeasurer(room?.family), [room?.family, fonts]);
+  const onSize = useMemo(() => next => setRoom(old =>
+    (old && old.width === next.width && old.height === next.height && old.family === next.family ? old : next)), []);
+  return { room: room || undefined, measure, onSize };
+}
+
+function useCards({ nodes, dateNodes, effects, date, choices, groups, measure }) {
+  return useMemo(() => {
+    const cardDate = cardDateFormatter(dateNodes ?? nodes, effects.today ?? date);
+    const boxed = isBoxed(nodes, groups);
+    return new Map(nodes.map(node => {
+      const state = nodeState(node, effects, date, choices, cardDate, !groups);
+      const tags = [...state.tags, ...(state.review?.freshness.stale ? ['◷ stale'] : [])];
+      const kind = !groups && state.review ? reviewMeta(state.review) : cardKind(node, boxed);
+      return [node.id, { state, tags, meta: (state.chosen && kind === 'Decision' ? '' : kind + ' · ') + cardDate(node.validFrom),
+        face: cardFace(node, (state.ghost ? 'Draft: ' : '') + node.label, tags, measure) }];
+    }));
+  }, [nodes, dateNodes, effects, date, choices, groups, measure]);
+}
+
+/** The box the reader is on, by mouse or keyboard. */
+function useNear() {
+  const [near, setNear] = useState({ id: null });
+  const find = event => { const box = event.target.closest('[data-node], [data-fold]'); return box?.dataset.node ?? box?.dataset.fold ?? null; };
+  const set = (id, keys) => setNear(old => (old.id === id && old.keys === keys ? old : { id, keys }));
+  return { near, watch: {
+    onPointerOver: event => { if (event.pointerType === 'mouse') set(find(event), false); },
+    onPointerLeave: () => set(null, false),
+    onFocus: event => { if (event.target.matches(':focus-visible')) set(find(event), true); },
+    onBlur: () => set(null, false),
+  } };
+}
+
+/** The groups with their faces, and the nodes and links that place them in the drawing. */
+function useStacks(stacks, nodes, links, measure) {
+  return useMemo(() => {
+    const names = stacks.length > 4 ? 2 : 3;
+    return { byKey: new Map(stacks.map(s => [s.key, { stack: s, face: groupFace(s.label, s.names.slice(0, names), measure, s.note) }])),
+      nodes: [...nodes, ...stacks.map(s => ({ id: s.key }))],
+      links: [...links, ...stacks.map(s => ({ kind: 'fold', label: s.label, ...(s.way === 'up' ? { source: s.key, target: s.anchor } : { source: s.anchor, target: s.key }) }))] };
+  }, [stacks, nodes, links, measure]);
+}
+
+/** What must be in view at the start: all that is tied to the chosen decision, and for a draft to the rules it touches. */
+function firstStep(focus, effects, links) {
+  const main = new Set([focus, ...(effects.phase === 'standing' ? [] : effects.replaces)]);
+  return links.flatMap(l => (main.has(l.source) ? [l.target] : main.has(l.target) ? [l.source] : []));
+}
+
+const NO_STACKS = [];
+const MARKERS = { supersedes: 'replaces', conflict: 'conflict', ripple: 'ripple', why: 'why', replaces: 'replaces' };
+
+export default function EffectsCanvas({ loading, dateNodes = null, nodes, links, effects, date, path, choices, extras, onSelect, onConflict, onSuggestion, groups = false, empty, maxFit, reach = null, fold = null, selected = null, stacks = NO_STACKS, onStack }) {
   const id = 'de' + useId().replace(/[^a-zA-Z0-9_-]/g, '');
-  const [aspect, setAspect] = useState(1.8);
-  const graph = useMemo(() => layout(nodes, links, extras, groups, aspect), [nodes, links, extras, groups, aspect]);
+  const { room, measure, onSize } = useRoom();
+  const cards = useCards({ nodes, dateNodes, effects, date, choices, groups, measure });
+  const footOf = useMemo(() => Map.groupBy ? Map.groupBy(extras, e => e.anchor) : extras.reduce((m, e) => m.set(e.anchor, [...(m.get(e.anchor) || []), e]), new Map()), [extras]);
+  const focus = groups ? null : effects.focus;
+  const { byKey, ...drawn } = useStacks(stacks, nodes, links, measure);
+  const graph = useMemo(() => effectsLayout(drawn.nodes, drawn.links, n => byKey.get(n.id)?.face || { ...cards.get(n.id).face, foot: (footOf.get(n.id)?.length || 0) * FOOT },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    { focus, groups, room, measure }), [byKey, cards, footOf, focus, groups, room, measure]);
+  const open = useMemo(() => ({ focus, near: focus == null ? [] : firstStep(focus, effects, links) }), [focus, effects, links]);
+  const { near, watch } = useNear();
   if (!nodes.length) return <p className="de-empty" aria-busy={loading}>{empty || 'No rules in force on this date.'}</p>;
-  const { width: w, height: h } = graph.graph();
-  return <EffectsViewport loading={loading} key={w + ':' + h} width={w} height={h} maxFit={maxFit}
-      onSize={groups ? size => setAspect(Math.round(10 * Math.min(3, Math.max(0.8, size.width / size.height))) / 10) : undefined}>
-      <defs>{markers(id)}</defs>
+  const byId = new Map(nodes.map(n => [n.id, n]));
+  const on = path.length ? null : byId.has(near.id) || byKey.has(near.id) ? near.id : byId.has(selected) ? selected : null;
+  const tied = new Set(on == null ? [] : drawn.links.flatMap(l => (l.source === on || l.target === on ? [l.source, l.target] : [on])));
+  return <EffectsViewport loading={loading} graph={graph} maxFit={maxFit} open={open} fold={fold} onSize={onSize} weigh={id => byKey.get(id)?.stack.count || 1}>
+    <defs>{markers(id)}</defs>
+    <g {...watch}>
       {groups && <AreaBoxes graph={graph} />}
-      {links.map((edge, i) => {
-        const marker = edge.kind === 'supersedes' ? 'replaces' : ['conflict', 'ripple', 'why', 'replaces'].includes(edge.kind) ? edge.kind : 'link';
-        return <Edge key={i} edge={edge} geometry={graph.edge(edge.source, edge.target, String(i))}
-          dim={path.length > 0 && edge.kind !== 'why'} marker={id + marker} onConflict={onConflict} onSuggestion={onSuggestion} />;
-      })}
+      <StepTitles graph={graph} reach={reach} stacks={stacks} />
+      {drawn.links.map((edge, i) => <Edge key={i} edge={edge} geometry={graph.edge(edge.source, edge.target, i)} near={on}
+        dim={path.length > 0 && edge.kind !== 'why'} marker={id + (MARKERS[edge.kind] || 'link')} onConflict={onConflict} onSuggestion={onSuggestion} />)}
       {groups && <AreaBoxes graph={graph} titles />}
-      {extras.map(extra => {
-        const { x, y } = graph.node(extra.key);
-        const points = graph.edge(extra.anchor, extra.key)?.points;
-        return <g key={extra.key} data-stub={extra.stub || undefined} data-dimmed={path.length > 0 || undefined}>
-          {points && <polyline className="de-dotted" points={points.map(p => p.x + ',' + p.y).join(' ')} />}
-          <foreignObject x={x - 79} y={y - 22} width="158" height="44" className="de-pill-wrap">
-            <button className="de-pill" onClick={extra.onClick} disabled={!extra.onClick}>{extra.label}</button>
-          </foreignObject>
-        </g>;
+      {graph.order().flatMap(key => {
+        const step = path.indexOf(key);
+        const shared = { box: graph.node(key), dim: path.length > 0 && step < 0, quiet: on != null && !tied.has(key) };
+        if (byKey.has(key)) return <Stack key={key} {...byKey.get(key)} onStack={onStack} {...shared} />;
+        return [<Card key={key} node={byId.get(key)} card={cards.get(key)} step={step} onSelect={onSelect} {...shared} />,
+          footOf.has(key) && <Foot key={'foot:' + key} extras={footOf.get(key)} {...shared} />];
       })}
-      {nodes.map(node => {
-        const p = graph.node(node.id);
-        const state = nodeState(node, effects, date, choices, cardDate);
-        const step = path.indexOf(node.id);
-        const size = nodeSize(node);
-        return <foreignObject key={node.id} x={p.x - size.width / 2} y={p.y - size.height / 2}
-          width={size.width} height={size.height} data-node={node.id} data-kind={node.type} data-dimmed={path.length > 0 && step < 0 || undefined}>
-          <button className="de-node" data-kind={node.type} onClick={() => onSelect(node.id)} title={String(node.label || '').trim()}
-            data-conflict={state.partner || undefined}
-            data-ghost={state.ghost || undefined} data-retired={state.fading || undefined}
-            data-review={state.review?.hop} style={{ '--hop': state.review?.hop || 0 }}>
-            <span className="de-meta">{step >= 0 && <b className="de-step"> {step + 1} </b>}
-              {cardKind(node, graph)} · {cardDate(node.validFrom)}</span>
-            <strong>{clipLabel((state.ghost ? 'Draft: ' : '') + node.label)}</strong>
-            <span className="de-tags">{state.tags.map(tag => <span key={tag}>{tag}</span>)}
-              {state.review?.freshness.stale && <span>◷ stale</span>}</span>
-          </button>
-        </foreignObject>;
-      })}
+      {near.keys && byKey.has(near.id) && <StackNames stack={byKey.get(near.id).stack} box={graph.node(near.id)} />}
+      {near.keys && byId.has(near.id) && <FullText node={byId.get(near.id)} card={cards.get(near.id)} box={graph.node(near.id)} />}
+    </g>
   </EffectsViewport>;
 }

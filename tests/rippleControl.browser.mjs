@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { test } from 'node:test';
 import { build } from 'esbuild';
+import './fixtures/deadline.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright-core');
 const focus = 'schedule';

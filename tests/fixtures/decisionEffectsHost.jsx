@@ -28,6 +28,9 @@ function fixture(name) {
   if (name === 'unknown-policy') return { ...email, decisionEffects: { ...email.decisionEffects, policy: undefined } };
   if (name === 'reject') return email;
   if (name === 'crowded') return crowded();
+  // What the server itself left out of its reply: only ids and counts reach the page.
+  if (name === 'cut') return { ...email, decisionEffects: { ...email.decisionEffects,
+    overflow: Array.from({ length: 7 }, (_, i) => ({ date: email.decisionEffects.today, hop: 1, branchId: 'term-' + (i + 2), count: 1 })) } };
   if (name === 'stale') return { ...email, decisionEffects: {
     ...email.decisionEffects,
     conflicts: email.decisionEffects.conflicts.map(c => ({ ...c, freshness: { kind: 'stored', checked_as_of: '2026-11-24T04:41:00Z', stale: true } })),

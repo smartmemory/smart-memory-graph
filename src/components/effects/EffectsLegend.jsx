@@ -2,7 +2,7 @@
 const labels = {
   decision: 'Decision in force', note: 'Source note', proposed: 'Proposed (not saved)', retired: 'Replaced',
   review: 'Needs review', conflict: 'Conflict', replaces: 'Replaces', 'would-replace': 'Draft would replace',
-  depends: 'Depends on', scoped: 'Kept both (scoped)', settled: 'Settled conflict', ripple: 'Review ripple',
+  depends: 'Depends on (the arrow shows which way a change travels)', scoped: 'Kept both (scoped)', settled: 'Settled conflict', ripple: 'Review ripple',
   source: 'Comes from a note',
 };
 

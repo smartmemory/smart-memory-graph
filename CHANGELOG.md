@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased - Effects is readable with many decisions (BUG-WEB-EFFECTS-VIEW-UNREADABLE-AT-SIZE-1, 2026-12-24)
+
+- fix: the Effects graph opens at a readable size (card text 12 px or more) instead of shrinking everything to fit. "Fit" still shows everything, "Start view" goes back, and a hint such as "20 more to the right" says where the rest is.
+- feat: one decision opens on itself, the rules it touches and its first step. Everything farther stands in group cards that give a count and the first names. A click opens a group in place without moving the chosen decision, a second click folds it again. "Open all groups" opens everything.
+- fix: a new column layout (`layeredLayout.js`, `layeredColumns.js`, `layeredRoutes.js`) replaces dagre in this view. Lines run in lanes between the cards, so none crosses a card that is not one of its ends. A change always travels from left to right.
+- style: cards are as high as their words with a border that can be seen, the chosen decision stands out, and lines carry words only when the link is not the usual "depends on". Hover or focus shows a cut text in full and brings that card's own lines forward.
+- fix: every card and group can be reached with Tab in reading order and opened with Enter. A map with no decision in force draws empty.
+- fix: a draft looked at on an earlier date no longer breaks Graph and List when only decisions farther out are that old. The nearest of them open the view, the rest is grouped beside a card that is drawn, and "+N more at hop N" hangs on a drawn card too.
+- fix: a map with many dependencies lays out quickly (500 cards with two parents each: well under a second, before it did not finish). The order of the lines in a lane is found with the same result but without weighing every pair again for every place.
+- fix: a closed group says what is only suggested: "13 more may depend on it" with "10 confirmed, 3 suggested" or "suggested, not confirmed" under it, also in the button's accessible name and in the heading over the groups. Workspaces that treat suggestions as real see no difference.
+- test: `tests/decisionEffectsSize.browser.mjs` measures the rendered cards, lines and labels at 40 and 80 decisions.
+- test: `tests/effectsFixRound1.test.js` covers those three, and the 80-decision fixture now has 80 cards, timed until the measured drawing is painted.
+- test: `tests/rippleControl.browser.mjs` answers the note read a selection makes since BUG-PROGRESS-STREAM-NOTE-TEXT-AFTER-DELETE-1, and an unexpected request fails the test instead of ending the file with an error outside it.
+
 ## Unreleased - Effects: no "Replace the old rule" that can only fail (BUG-WEB-EFFECTS-REPLACE-BUTTON-CAN-ONLY-FAIL-1, 2026-12-23)
 
 - feat: `DecisionEffects` takes an optional `replaceBlock(effects, choices, conflictId)` prop returning `{ text, takeBack }` or null. When it returns an object the conflict card shows `text` in place of "Replace the old rule", with "Take back that choice" when `takeBack` names other clashes. Without the prop nothing changes.

@@ -10,7 +10,7 @@ import DecisionEffects from '../src/components/effects/DecisionEffects.jsx';
 import EffectsList, { listRows } from '../src/components/effects/EffectsList.jsx';
 import { CommitBar } from '../src/components/effects/EffectControls.jsx';
 import { mapEffects, mapWindow, graphLinks, focusWindow } from '../src/components/effects/focusGraph.js';
-import { dependencyLayout, SMALL_MAP } from '../src/components/effects/mapLayout.js';
+import { effectsLayout, SMALL_MAP } from '../src/components/effects/mapLayout.js';
 import EffectsCanvas, { nodeSize } from '../src/components/effects/EffectsCanvas.jsx';
 
 const today = '2026-12-17';
@@ -102,7 +102,7 @@ describe('small maps use the dependency layout with the area on each card', () =
 
   it('no link passes behind a card it does not join', () => {
     const window = mapWindow(map, null, today, true);
-    const graph = dependencyLayout(window.nodes, window.links, nodeSize);
+    const graph = effectsLayout(window.nodes, window.links, nodeSize, { groups: true });
     window.links.forEach((link, i) => {
       const points = graph.edge(link.source, link.target, String(i)).points;
       for (const other of window.nodes.filter(n => n.id !== link.source && n.id !== link.target)) {

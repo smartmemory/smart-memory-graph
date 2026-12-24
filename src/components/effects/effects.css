@@ -184,7 +184,8 @@
 .de-scroll { position: relative; overflow: hidden; }
 .de-canvas { position: absolute; inset: 0; height: 100%; touch-action: none; cursor: grab; user-select: none; }
 .de-canvas:active { cursor: grabbing; }
-.de-zoom { position: absolute; top: var(--de-gap); left: var(--de-gap); z-index: 1; display: flex; gap: 4px; }
+/* A solid ground: a host's outline button is see-through, and a zoomed card can lie under it. */
+.de-zoom { position: absolute; top: var(--de-gap); left: var(--de-gap); z-index: 1; display: flex; gap: 4px; background: var(--de-bg); border-radius: 6px; box-shadow: 0 0 0 4px var(--de-bg); }
 .de-zoom button:not([data-host-ui]) { min-width: 34px; box-shadow: 0 1px 3px color-mix(in srgb, var(--de-ink) 12%, transparent); }
 .de-time { display: flex; gap: var(--de-gap) var(--de-pad); padding: var(--de-gap) var(--de-pad); background: var(--de-card); }
 .de-date-label { align-self: flex-start; display: flex; align-items: baseline; gap: 8px; color: var(--de-muted); font-size: var(--de-text-meta); line-height: var(--de-lh-meta); }
@@ -264,3 +265,52 @@
   .de-view:has(.de-list-pane) { grid-template-rows: auto auto auto auto; }
   .de-list-pane { overflow: visible; flex: none; }
 }
+
+/* BUG-WEB-EFFECTS-VIEW-UNREADABLE-AT-SIZE-1: the drawing. Sizes are fixed (cards.js measures the words at them), so the
+   words are at least 12px on screen at the opening scale of 1. */
+.de-view .de-canvas button.de-node { gap: 3px; padding: 8px 12px; border-color: color-mix(in srgb, var(--de-ink) 38%, var(--de-card)); }
+.de-canvas .de-node strong { font-size: 14px; line-height: 18px; width: 224px; max-width: 100%; }
+.de-canvas .de-node .de-meta { font-size: 12px; line-height: 16px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.de-canvas .de-node .de-meta b { font-weight: 600; }
+.de-canvas .de-node .de-tags { margin-top: 1px; }
+.de-canvas .de-node .de-tags span { font-size: 12px; line-height: 16px; padding: 1px 6px; }
+.de-canvas .de-node .de-step { font-size: 12px; line-height: 16px; padding: 0 8px; }
+.de-view .de-canvas button.de-node[data-kind=note] { padding: 4px 12px; border-radius: 16px; align-items: center; text-align: center; }
+.de-canvas .de-node[data-kind=note] strong { font-size: 12px; line-height: 16px; width: auto; -webkit-line-clamp: 2; }
+.de-view .de-canvas button.de-node[data-chosen] { border: 3px solid var(--de-focus); background: color-mix(in srgb, var(--de-focus) 9%, var(--de-card)); }
+.de-view .de-canvas button.de-node[data-chosen] .de-meta { color: var(--de-ink); }
+.de-view .de-canvas button.de-node[data-ghost] { border: 2px dashed var(--de-teal); }
+.de-view .de-canvas button.de-node[data-review]:not([data-conflict]) { border: 4px double var(--de-warning); }
+.de-view .de-canvas button.de-node[data-conflict] { border: 2px solid var(--de-danger); }
+.de-view .de-canvas button.de-pill { font-size: 12px; line-height: 16px; font-weight: 600; padding: 2px 8px; text-align: left; color: var(--de-ink);
+  border: 1px dashed color-mix(in srgb, var(--de-ink) 38%, var(--de-card)); border-top: 0; border-radius: 0 0 var(--de-radius) var(--de-radius); background: var(--de-soft); }
+.de-canvas .de-edge-label text, .de-view .de-canvas .de-link-button { font-size: 12px; font-weight: 600; }
+.de-view .de-canvas .de-link-button { height: 100%; padding: 2px 4px; white-space: nowrap; }
+.de-column-title { fill: var(--de-muted); font-family: inherit; font-size: 13px; font-weight: 600; }
+.de-canvas .de-area-title { font-size: 13px; }
+/* A group: a card with more behind it. */
+.de-view .de-canvas button.de-group { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; width: 100%; height: 100%;
+  padding: 8px 12px; text-align: left; color: var(--de-ink); background: var(--de-soft); border: 1px dashed color-mix(in srgb, var(--de-ink) 45%, var(--de-card));
+  border-radius: var(--de-radius); }
+.de-canvas .de-group strong { font-size: 14px; line-height: 18px; margin-bottom: 3px; }
+.de-canvas .de-group > span { font-size: 12px; line-height: 17px; font-weight: 500; white-space: nowrap; color: var(--de-muted); }
+.de-canvas .de-group > span[data-note] { color: var(--de-ink); }
+.de-edge.de-fold path { stroke-dasharray: 3 4; }
+.de-full div[data-names] { display: grid; gap: 6px; padding: 8px 10px; font-size: 12px; line-height: 16px; font-weight: 500; }
+.de-full div[data-names] strong { font-size: 14px; line-height: 18px; }
+/* The box the reader is on brings its own lines forward; the rest steps back. */
+.de-canvas [data-quiet] { opacity: .32; }
+.de-canvas .de-edge[data-own] path { stroke-width: 3; }
+.de-view .de-canvas button:hover { border-color: var(--de-ink); }
+.de-full { overflow: visible; pointer-events: none; }
+.de-full div { padding: 27px 14px 12px; font-size: 14px; line-height: 18px; font-weight: 600; background: var(--de-card); border: 3px solid var(--de-focus);
+  border-radius: var(--de-radius); box-shadow: 0 6px 20px color-mix(in srgb, var(--de-ink) 25%, transparent); overflow-wrap: break-word; }
+.de-view button.de-more { position: absolute; z-index: 1; font-size: 13px; line-height: 18px; font-weight: 600; padding: 5px 12px; border-radius: 999px;
+  border-color: var(--de-line); box-shadow: 0 1px 4px color-mix(in srgb, var(--de-ink) 18%, transparent); }
+.de-more[data-side=right] { top: var(--de-gap); right: var(--de-gap); }
+/* Low on the left: the zoom buttons and the column headings are above. */
+.de-more[data-side=left] { bottom: 8px; left: var(--de-gap); }
+.de-more[data-side=above] { top: var(--de-gap); left: 50%; transform: translateX(-50%); }
+.de-more[data-side=below] { bottom: 8px; left: 50%; transform: translateX(-50%); }
+@media (max-width: 650px) { .de-more[data-side=right] { top: auto; bottom: 8px; } .de-more[data-side=below] { bottom: 46px; } }
+@media (prefers-reduced-motion: no-preference) { .de-canvas [data-node], .de-canvas .de-edge { transition: opacity .12s; } }
