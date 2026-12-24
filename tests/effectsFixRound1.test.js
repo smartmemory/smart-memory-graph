@@ -141,7 +141,7 @@ describe('a closed group', () => {
     const html = renderToStaticMarkup(createElement(DecisionEffects, { ...setOf(10, 3), display: 'graph', onDisplay() {} }));
     expect(html).toContain('aria-label="13 more may depend on it (10 confirmed, 3 suggested): Decision n1.');
     expect(html).toContain('data-note="true">10 confirmed, 3 suggested</span>');
-    expect(html).toContain('then 10 more and 3 suggested, in groups');
+    expect(html).toContain('then 10 more and 3 suggested');
     expect([groupsTitle(2, 33), groupsTitle(2, 13, 13), groupsTitle(-2, 4)]).toEqual(['then 33 more, in groups', '13 suggested, in groups', '4 more behind, in groups']);
   });
 });

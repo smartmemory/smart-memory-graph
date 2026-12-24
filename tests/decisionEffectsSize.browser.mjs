@@ -218,6 +218,40 @@ test('Tab walks the boxes and groups in reading order and shows each one; Enter 
   await page.getByRole('complementary').waitFor();
 });
 
+test('a draft on a date before the rule it replaces: Graph and List both show the earlier decisions', async () => {
+  for (const display of ['Graph', 'List']) {
+    await show('withdraw');
+    await show('late-rule');
+    await page.getByRole('button', { name: display, exact: true }).click();
+    await page.getByRole('slider').focus();
+    await page.keyboard.press('ArrowLeft');
+    await page.locator('[data-node=draft]').first().waitFor({ state: 'detached' });
+    const shown = display === 'Graph' ? '.de-graph-pane' : '.de-list-pane';
+    assert.equal(await page.locator(shown + ' [data-node]').count(), 12, display);
+    assert.match(await page.locator('.de-frame-heading').innerText(), /3 more not shown/);
+    if (display === 'Graph') clean(await measure(), 'late-rule the day before');
+    await page.getByRole('button', { name: 'Open all groups' }).click();
+    assert.equal(await page.locator(shown + ' [data-node]').count(), 15, display);
+  }
+});
+
+test('a group with suggested links says so on its card and in its name, nothing cut', async () => {
+  const seen = await show('suggested');
+  const noted = seen.groups.filter(g => /suggested/.test(g.says));
+  assert.ok(noted.length, 'a group holds suggestions');
+  for (const group of noted) {
+    const [label, note] = group.says.split('\n');
+    assert.match(label, /may depend on it/);
+    assert.match(note, /^(\d+ confirmed, \d+ suggested|suggested, not confirmed)$/);
+    assert.equal(group.cut, false, group.says);
+    assert.ok((await page.locator(`[data-fold="${group.id}"] button`).getAttribute('aria-label')).includes('may depend on it (' + note + ')'));
+  }
+  const heading = seen.labels.find(l => /then \d+ more and \d+ suggested$/.test(l.id));
+  assert.ok(heading, 'the heading over the groups gives both counts');
+  assert.ok(heading.right <= Math.max(...seen.groups.map(g => g.right)), 'the heading is no wider than its groups');
+  clean(seen, 'suggested');
+});
+
 test('80 decisions open in under 1.5 seconds, painted at the measured size', async t => {
   for (const name of ['one-80', 'all-80']) {
     const seen = await show(name);

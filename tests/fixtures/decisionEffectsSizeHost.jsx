@@ -51,7 +51,19 @@ const inAreas = data => ({ ...data, nodes: data.nodes.map((n, i) => ({ ...n, are
 const THREE = ['d01', 'd02', 'd08'];
 const EIGHT = ['d01', 'd02', 'd03', 'd05', 'd08', 'd35', 'd37', 'd38'];
 
+/** A draft made today that replaces a rule of today, with 15 decisions of the day before behind that rule. */
+function lateRule() {
+  const data = { nodes: [{ id: 'draft', label: 'A new rule', type: 'decision', hop: 0, validFrom: today }, { id: 'rule', label: 'The rule of today', type: 'decision', hop: 1, validFrom: today },
+    ...forty.nodes.slice(1, 16).map(n => ({ ...n, hop: 2, validFrom: '2026-12-23' }))], edges: forty.nodes.slice(1, 16).map(n => ({ id: n.id + '>rule', source: n.id, target: 'rule', type: 'depends_on' })) };
+  const set = oneOf(data, 'draft');
+  return { data, effects: { ...set.effects, phase: 'draft', policy: 'save', replaces: ['rule'], conflict_check: { state: 'nothing_to_check', checked: 0, cap: 10, omitted: 0 } } };
+}
+
+/** The 40 with every other link past the first step only suggested. */
+const suggested = () => oneOf({ ...forty, edges: forty.edges.map((e, i) => (e.target !== 'd01' && i % 2 ? { ...e, suggested: true } : e)) }, 'd01');
+
 const cases = {
+  'late-rule': lateRule, suggested,
   one: () => oneOf(part('d01'), 'd01'), all: () => allOf(forty), 'one-80': () => oneOf(eighty(), 'd01'), 'all-80': () => allOf(twice()),
   'all-areas': () => allOf(inAreas(forty)), middle: () => oneOf(part('d17'), 'd17'),
   'one-1': () => oneOf(part('d01', ['d01']), 'd01'), 'one-3': () => oneOf(part('d01', THREE), 'd01'), 'one-8': () => oneOf(part('d01', EIGHT), 'd01'),

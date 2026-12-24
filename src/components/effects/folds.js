@@ -134,5 +134,6 @@ export function groupsTitle(step, count, suggested = 0) {
   const sure = count - suggested;
   const behind = step > 0 ? '' : ' behind';
   if (!sure) return suggested + ' suggested' + behind + ', in groups';
-  return (step > 0 ? 'then ' : '') + sure + ' more' + behind + (suggested ? ' and ' + suggested + ' suggested' : '') + ', in groups';
+  // Both counts leave no room for "in groups": the heading is no wider than its column of cards.
+  return (step > 0 ? 'then ' : '') + sure + ' more' + behind + (suggested ? ' and ' + suggested + ' suggested' : ', in groups');
 }
