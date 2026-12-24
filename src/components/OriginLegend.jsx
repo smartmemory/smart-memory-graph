@@ -19,7 +19,7 @@ export default function OriginLegend({ visible = true }) {
             <span className="w-2.5 h-2.5 rounded-full inline-block flex-shrink-0 border border-input dark:border-slate-600" />
           )}
           <span className="text-foreground dark:text-slate-300">{prefix}</span>
-          <span className="text-muted-foreground dark:text-slate-600 ml-auto">{getTierLabel(getOriginTier(prefix))}</span>
+          <span className="text-muted-foreground dark:text-slate-400 ml-auto">{getTierLabel(getOriginTier(prefix))}</span>
         </div>
       ))}
     </div>

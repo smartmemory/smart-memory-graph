@@ -112,7 +112,7 @@ export default function Toolbar({
                 key={l.id}
                 onClick={() => { onLayoutChange(l.id); setLayoutOpen(false); }}
                 className={`block w-full text-left px-3 py-1.5 text-sm transition-colors ${
-                  layout === l.id ? 'text-blue-700 dark:text-blue-400 bg-accent dark:bg-slate-600' : 'text-foreground dark:text-slate-300 hover:text-foreground dark:hover:text-white hover:bg-accent dark:hover:bg-slate-600'
+                  layout === l.id ? 'text-blue-700 dark:text-blue-200 bg-accent dark:bg-slate-600' : 'text-foreground dark:text-slate-300 hover:text-foreground dark:hover:text-white hover:bg-accent dark:hover:bg-slate-600'
                 }`}
               >
                 {l.label}
@@ -155,7 +155,7 @@ export default function Toolbar({
         data-testid="graph-path-button"
         aria-pressed={!!pathMode}
         className={`px-3 py-1.5 text-sm rounded transition-colors ${
-          pathMode ? 'bg-amber-600 text-white' : 'text-foreground dark:text-slate-300 hover:text-foreground dark:hover:text-white hover:bg-muted dark:hover:bg-slate-700'
+          pathMode ? 'bg-amber-600 dark:bg-amber-700 text-white' : 'text-foreground dark:text-slate-300 hover:text-foreground dark:hover:text-white hover:bg-muted dark:hover:bg-slate-700'
         }`}
         title={readOnlyReason || 'Find shortest path between two nodes'}
       >
@@ -240,7 +240,7 @@ export default function Toolbar({
           }
         }}
         className={`px-3 py-1.5 text-sm rounded transition-colors ${
-          linkCopied ? 'bg-green-600 text-white' : 'text-foreground dark:text-slate-300 hover:text-foreground dark:hover:text-white hover:bg-muted dark:hover:bg-slate-700'
+          linkCopied ? 'bg-green-600 dark:bg-green-700 text-white' : 'text-foreground dark:text-slate-300 hover:text-foreground dark:hover:text-white hover:bg-muted dark:hover:bg-slate-700'
         }`}
         title="Copy shareable link to clipboard"
       >
@@ -256,7 +256,7 @@ export default function Toolbar({
       <div className="flex-1" />
 
       {/* Stats */}
-      <div className="flex items-center gap-3 text-xs text-muted-foreground dark:text-slate-500" data-testid="graph-view-counts">
+      <div className="flex items-center gap-3 text-xs text-muted-foreground dark:text-slate-400" data-testid="graph-view-counts">
         {viewCounts && viewCounts.hidden > 0 ? (
           <span
             title={`Shown on the canvas, and loaded but hidden by the filters. ${viewCounts.bridges || 0} of the links are dashed: two items that mention the same hidden thing.`}

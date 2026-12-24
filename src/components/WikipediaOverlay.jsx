@@ -28,7 +28,7 @@ export default function WikipediaOverlay({ results, onAccept, onCancel, loading,
         <p className="text-xs text-muted-foreground dark:text-slate-400">No Wikipedia results found.</p>
         <button
           onClick={onCancel}
-          className="mt-2 text-xs text-muted-foreground dark:text-slate-500 hover:text-foreground dark:hover:text-slate-300 transition-colors"
+          className="mt-2 text-xs text-muted-foreground dark:text-slate-400 hover:text-foreground dark:hover:text-slate-300 transition-colors"
         >
           Close
         </button>
@@ -69,7 +69,7 @@ export default function WikipediaOverlay({ results, onAccept, onCancel, loading,
             >
               <span className="font-medium">{r.title}</span>
               {(r.description || r.summary) && (
-                <span className="text-muted-foreground dark:text-slate-500 ml-1">
+                <span className="text-muted-foreground dark:text-slate-400 ml-1">
                   — {(r.description || r.summary).substring(0, 60)}{(r.description || r.summary).length > 60 ? '...' : ''}
                 </span>
               )}
@@ -92,7 +92,7 @@ export default function WikipediaOverlay({ results, onAccept, onCancel, loading,
               {selected.categories.slice(0, 5).map((cat, i) => (
                 <span
                   key={i}
-                  className="text-[10px] px-1.5 py-0.5 bg-muted dark:bg-slate-700 text-muted-foreground dark:text-slate-400 rounded"
+                  className="text-[10px] px-1.5 py-0.5 bg-muted dark:bg-slate-700 text-muted-foreground dark:text-slate-300 rounded"
                 >
                   {cat}
                 </span>
@@ -136,7 +136,7 @@ export default function WikipediaOverlay({ results, onAccept, onCancel, loading,
         </button>
         <button
           onClick={onCancel}
-          className="flex-1 px-3 py-1.5 text-xs font-medium bg-muted dark:bg-slate-700 text-muted-foreground dark:text-slate-400 border border-input dark:border-slate-600 rounded hover:bg-accent dark:hover:bg-slate-600 transition-colors"
+          className="flex-1 px-3 py-1.5 text-xs font-medium bg-muted dark:bg-slate-700 text-muted-foreground dark:text-slate-300 border border-input dark:border-slate-600 rounded hover:bg-accent dark:hover:bg-slate-600 transition-colors"
         >
           Cancel
         </button>

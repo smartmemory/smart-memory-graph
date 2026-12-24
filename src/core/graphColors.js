@@ -69,6 +69,29 @@ export function desaturateColor(hex, ratio) {
   return `#${nr.toString(16).padStart(2, '0')}${ng.toString(16).padStart(2, '0')}${nb.toString(16).padStart(2, '0')}`;
 }
 
+const DARK_PANEL = [0x1e, 0x29, 0x3b]; // slate-800, the panels' background in Dark
+const TINT = 0x22 / 0xff; // the strongest tint a type or status badge puts under its own word
+
+function luminance(rgb) {
+  const [r, g, b] = rgb.map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/**
+ * A data colour as a word in Dark: the same hue, mixed toward white only as far as it takes to reach 4.5:1 on a badge
+ * tinted with that colour. Dots, borders and the canvas keep the colour itself. Input that is no #rrggbb comes back as is.
+ */
+export function textOnDark(hex) {
+  if (!/^#[0-9a-f]{6}$/i.test(hex || '')) return hex;
+  const own = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const ground = luminance(own.map((v, i) => v * TINT + DARK_PANEL[i] * (1 - TINT)));
+  let text = own;
+  for (let mix = 0.05; mix < 1 && (luminance(text) + 0.05) / (ground + 0.05) < 4.6; mix += 0.05) {
+    text = own.map((v) => Math.round(v + (255 - v) * mix));
+  }
+  return `#${text.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+}
+
 export function getNodeSize(category) {
   return NODE_SIZES[category] || NODE_SIZES.entity;
 }

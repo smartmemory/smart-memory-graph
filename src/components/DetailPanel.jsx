@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { getNodeColor, getOriginBorderColor } from '../core/graphColors';
+import { getNodeColor, getOriginBorderColor, textOnDark } from '../core/graphColors';
 import { getOriginTier, getTierLabel } from '../core/originTiers';
 import { ENTITY_TYPES } from '../core/constants';
 import { HISTORY_ONLY_EXPAND_NOTE, isDecisionNode, isHistoryOnlyDecision } from '../core/decisionStyles';
@@ -89,8 +89,8 @@ export default function DetailPanel({ node, rippleCanvas, edges = [], onClose, o
                 <button
                   disabled={!canEditEntity || corrections.saving}
                   onClick={() => corrections.setTypeDropdownOpen(!corrections.typeDropdownOpen)}
-                  className={`text-xs font-medium px-2 py-0.5 rounded-full capitalize cursor-pointer hover:ring-1 hover:ring-border dark:hover:ring-white/20 transition-all ${corrections.typeSaved ? 'ring-2 ring-green-300 dark:ring-green-500' : ''}`}
-                  style={{ backgroundColor: color + '20', color }}
+                  className={`text-xs font-medium px-2 py-0.5 rounded-full capitalize text-[color:var(--sm-hue)] dark:text-[color:var(--sm-hue-dark)] cursor-pointer hover:ring-1 hover:ring-border dark:hover:ring-white/20 transition-all ${corrections.typeSaved ? 'ring-2 ring-green-300 dark:ring-green-500' : ''}`}
+                  style={{ backgroundColor: color + '20', '--sm-hue': color, '--sm-hue-dark': textOnDark(color) }}
                   title={readOnlyReason || (canEditEntity ? 'Click to change entity type' : undefined)}
                 >
                   {node.type}
@@ -107,7 +107,7 @@ export default function DetailPanel({ node, rippleCanvas, edges = [], onClose, o
                         <button
                           key={t}
                           onClick={() => corrections.handleTypeChange(t)}
-                          className={`w-full text-left px-3 py-1.5 text-xs capitalize hover:bg-muted dark:hover:bg-slate-700 transition-colors ${t === node.type ? 'text-blue-700 dark:text-blue-400 font-medium' : 'text-foreground dark:text-slate-300'}`}
+                          className={`w-full text-left px-3 py-1.5 text-xs capitalize hover:bg-muted dark:hover:bg-slate-700 transition-colors ${t === node.type ? 'text-blue-700 dark:text-blue-300 font-medium' : 'text-foreground dark:text-slate-300'}`}
                         >
                           {t}
                         </button>
@@ -121,7 +121,7 @@ export default function DetailPanel({ node, rippleCanvas, edges = [], onClose, o
                         onChange={(e) => corrections.setCustomType(e.target.value)}
                         onKeyDown={(e) => { if (e.key === 'Enter' && corrections.customType.trim()) corrections.handleTypeChange(corrections.customType.trim().toLowerCase()); }}
                         placeholder="Custom type..."
-                        className="w-full text-xs px-2 py-1 bg-card dark:bg-slate-800 border border-input dark:border-slate-600 rounded text-foreground dark:text-slate-300 placeholder-muted-foreground dark:placeholder-slate-500 focus:outline-none focus:border-blue-300 dark:focus:border-blue-500"
+                        className="w-full text-xs px-2 py-1 bg-card dark:bg-slate-800 border border-input dark:border-slate-600 rounded text-foreground dark:text-slate-300 placeholder-muted-foreground dark:placeholder-slate-400 focus:outline-none focus:border-blue-300 dark:focus:border-blue-500"
                       />
                     </div>
                   </div>
@@ -129,15 +129,15 @@ export default function DetailPanel({ node, rippleCanvas, edges = [], onClose, o
               </div>
             ) : (
               <span
-                className="text-xs font-medium px-2 py-0.5 rounded-full capitalize"
-                style={{ backgroundColor: color + '20', color }}
+                className="text-xs font-medium px-2 py-0.5 rounded-full capitalize text-[color:var(--sm-hue)] dark:text-[color:var(--sm-hue-dark)]"
+                style={{ backgroundColor: color + '20', '--sm-hue': color, '--sm-hue-dark': textOnDark(color) }}
               >
                 {node.type}
               </span>
             )}
 
             {node.category && node.category !== node.type && (
-              <span className="text-xs text-muted-foreground dark:text-slate-500">({node.category})</span>
+              <span className="text-xs text-muted-foreground dark:text-slate-400">({node.category})</span>
             )}
           </div>
 
@@ -191,7 +191,7 @@ export default function DetailPanel({ node, rippleCanvas, edges = [], onClose, o
                     {enableEntityEditing && (
                     <button
                       onClick={corrections.handleUnground}
-                      className="text-red-700 dark:text-red-400/60 hover:text-red-700 dark:hover:text-red-400 transition-colors"
+                      className="text-red-700 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 transition-colors"
                       title="Remove grounding"
                     >
                       <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -206,7 +206,7 @@ export default function DetailPanel({ node, rippleCanvas, edges = [], onClose, o
               <button
                 onClick={corrections.handleGround}
                 disabled={corrections.wikiLoading}
-                className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium bg-purple-600/20 text-purple-700 dark:text-purple-400 border border-purple-300 dark:border-purple-600/30 rounded hover:bg-purple-600/30 disabled:opacity-40 transition-colors"
+                className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium bg-purple-600/20 text-purple-700 dark:text-purple-300 border border-purple-300 dark:border-purple-600/30 rounded hover:bg-purple-600/30 disabled:opacity-40 transition-colors"
               >
                 <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -312,7 +312,7 @@ export default function DetailPanel({ node, rippleCanvas, edges = [], onClose, o
             onClick={() => onExpand(node.id)}
             disabled={expanding || !!readOnlyReason || historyOnly}
             title={readOnlyReason || (historyOnly ? HISTORY_ONLY_EXPAND_NOTE : undefined)}
-            className="w-full flex items-center justify-center gap-2 px-3 py-1.5 text-xs font-medium bg-blue-600/20 text-blue-700 dark:text-blue-400 border border-blue-300 dark:border-blue-600/30 rounded-lg hover:bg-blue-600/30 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            className="w-full flex items-center justify-center gap-2 px-3 py-1.5 text-xs font-medium bg-blue-600/20 text-blue-700 dark:text-blue-300 border border-blue-300 dark:border-blue-600/30 rounded-lg hover:bg-blue-600/30 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           >
             {expanding ? (
               <>
@@ -353,9 +353,9 @@ export default function DetailPanel({ node, rippleCanvas, edges = [], onClose, o
                     key={edge.id}
                     className="flex items-center gap-1.5 text-xs py-1 px-2 bg-background/50 dark:bg-slate-900/50 rounded"
                   >
-                    <span className="text-muted-foreground dark:text-slate-500">{direction}</span>
+                    <span className="text-muted-foreground dark:text-slate-400">{direction}</span>
                     <span className="text-blue-700 dark:text-blue-400 font-medium truncate">{edge.label}</span>
-                    <span className="text-muted-foreground dark:text-slate-500 truncate ml-auto" title={otherId}>
+                    <span className="text-muted-foreground dark:text-slate-400 truncate ml-auto" title={otherId}>
                       {edge._otherLabel || (otherId.length > 16 ? otherId.substring(0, 16) + '...' : otherId)}
                     </span>
                   </div>
@@ -376,7 +376,7 @@ export default function DetailPanel({ node, rippleCanvas, edges = [], onClose, o
         {/* ID */}
         <section>
           <h3 className="text-xs font-semibold text-muted-foreground dark:text-slate-400 uppercase tracking-wider mb-1">ID</h3>
-          <p className="text-xs text-muted-foreground dark:text-slate-500 font-mono break-all select-all">{node.id}</p>
+          <p className="text-xs text-muted-foreground dark:text-slate-400 font-mono break-all select-all">{node.id}</p>
         </section>
 
         {/* Confidence */}
@@ -416,7 +416,7 @@ export default function DetailPanel({ node, rippleCanvas, edges = [], onClose, o
               </span>
             </div>
             {node.origin !== 'unknown' && (
-              <div className="text-[10px] mt-0.5 text-muted-foreground dark:text-slate-500">
+              <div className="text-[10px] mt-0.5 text-muted-foreground dark:text-slate-400">
                 {getTierLabel(getOriginTier(node.origin))}
               </div>
             )}
@@ -458,7 +458,7 @@ export default function DetailPanel({ node, rippleCanvas, edges = [], onClose, o
                   setDeleting(true);
                   try { await onDelete(node.id); } finally { setDeleting(false); setConfirmDelete(false); }
                 }}
-                className="px-2 py-1 text-xs font-medium bg-red-600 hover:bg-red-500 text-white rounded transition-colors disabled:opacity-50"
+                className="px-2 py-1 text-xs font-medium bg-red-600 hover:bg-red-500 dark:hover:bg-red-700 text-white rounded transition-colors disabled:opacity-50"
               >
                 {deleting ? 'Deleting…' : 'Confirm'}
               </button>

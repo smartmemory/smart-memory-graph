@@ -3,11 +3,11 @@ import { useState, useRef, useEffect, useMemo } from 'react';
 const CATEGORY_ICONS = {
   node_added: { icon: '\u25CF', color: 'text-green-700 dark:text-green-400' },    // filled circle
   edge_added: { icon: '\u2192', color: 'text-blue-700 dark:text-blue-400' },     // right arrow
-  node_removed: { icon: '\u25CB', color: 'text-red-700 dark:text-red-400' },    // empty circle
+  node_removed: { icon: '\u25CB', color: 'text-red-700 dark:text-red-300' },    // empty circle
   pipeline_stage: { icon: '\u25D0', color: 'text-yellow-700 dark:text-yellow-400' }, // half circle
   search_highlight: { icon: '\uD83D\uDD0D', color: 'text-purple-700 dark:text-purple-400' }, // magnifying glass
   ingest_started: { icon: '\u2295', color: 'text-muted-foreground dark:text-slate-400' }, // circled plus
-  graph_cleared: { icon: '\u2716', color: 'text-red-700 dark:text-red-400' },   // heavy X
+  graph_cleared: { icon: '\u2716', color: 'text-red-700 dark:text-red-300' },   // heavy X
 };
 
 const STATUS_COLORS = {
@@ -116,7 +116,7 @@ export default function OperationsBar({
       {/* Speed control */}
       {dripInterval != null && (
         <div className="flex flex-col justify-center gap-0.5 shrink-0 py-1">
-          <span className="text-muted-foreground dark:text-slate-500 text-[10px] leading-none">Speed</span>
+          <span className="text-muted-foreground dark:text-slate-400 text-[10px] leading-none">Speed</span>
           <div className="flex items-center gap-1">
             <input
               type="range"
@@ -146,10 +146,10 @@ export default function OperationsBar({
         }
       >
         {operations.length === 0 && status === 'connected' && (
-          <span className="text-muted-foreground dark:text-slate-500 italic">Waiting for events...</span>
+          <span className="text-muted-foreground dark:text-slate-400 italic">Waiting for events...</span>
         )}
         {operations.length === 0 && status !== 'connected' && (
-          <span className="text-muted-foreground dark:text-slate-500 italic">
+          <span className="text-muted-foreground dark:text-slate-400 italic">
             {status === 'connecting' ? 'Connecting...' : 'Not connected to event stream'}
           </span>
         )}
@@ -167,7 +167,7 @@ export default function OperationsBar({
             >
               <span className={config.color}>{config.icon}</span>
               <span className={`text-foreground dark:text-slate-300 truncate ${isExpanded ? 'max-w-36' : 'max-w-48'}`}>{op.label}</span>
-              <span className="text-muted-foreground dark:text-slate-500">{formatTime(op.timestamp)}</span>
+              <span className="text-muted-foreground dark:text-slate-400">{formatTime(op.timestamp)}</span>
             </button>
           );
         })}

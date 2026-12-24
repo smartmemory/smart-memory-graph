@@ -1257,7 +1257,7 @@ function WorkspaceGraph({
               cytoscape.setMoveMode(false);
               cytoscape.cy.current?.elements().unselect();
             }}
-            className="text-muted-foreground dark:text-slate-500 hover:text-foreground dark:hover:text-slate-300 text-xs transition-colors"
+            className="text-muted-foreground dark:text-slate-400 hover:text-foreground dark:hover:text-slate-300 text-xs transition-colors"
           >
             ✕
           </button>
@@ -1308,7 +1308,7 @@ function WorkspaceGraph({
           Isolated view
           <button
             onClick={cytoscape.clearIsolation}
-            className="ml-1 text-indigo-700 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-200 underline"
+            className="ml-1 text-indigo-700 dark:text-indigo-300 hover:text-indigo-700 dark:hover:text-indigo-200 underline"
           >
             Show all
           </button>
@@ -1345,7 +1345,7 @@ function WorkspaceGraph({
       {cytoscape.selectionMode && (
         <div className="absolute top-16 left-1/2 -translate-x-1/2 bg-blue-100 dark:bg-blue-900/90 border border-blue-300 dark:border-blue-600 text-blue-700 dark:text-blue-200 px-4 py-2 rounded-lg text-sm z-50">
           Selection mode — click or drag to select nodes, then Delete to remove
-          <button onClick={() => cytoscape.setSelectionMode(false)} className="ml-3 text-blue-700 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 underline">Exit</button>
+          <button onClick={() => cytoscape.setSelectionMode(false)} className="ml-3 text-blue-700 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-200 underline">Exit</button>
         </div>
       )}
 
@@ -1354,7 +1354,7 @@ function WorkspaceGraph({
       {interaction.pathResult?.error && (
         <div className="absolute top-16 left-1/2 -translate-x-1/2 bg-red-100 dark:bg-red-900/90 border border-red-300 dark:border-red-600 text-red-700 dark:text-red-200 px-4 py-2 rounded-lg text-sm z-50">
           {interaction.pathResult.error}
-          <button onClick={() => interaction.setPathResult(null)} className="ml-3 text-red-700 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 underline">Dismiss</button>
+          <button onClick={() => interaction.setPathResult(null)} className="ml-3 text-red-700 dark:text-red-300 hover:text-red-700 dark:hover:text-red-200 underline">Dismiss</button>
         </div>
       )}
     </div>

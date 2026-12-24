@@ -79,7 +79,7 @@ export default function RunLogPanel({
       </div>
       <div style={{ maxHeight: 200, overflowY: 'auto' }}>
         {rows.length === 0 && (
-          <div style={{ color: tokenColor('muted-foreground', '#64748b'), padding: 4 }}>
+          <div style={{ color: tokenColor('muted-foreground', '#94a3b8'), padding: 4 }}>
             No events {stageFilter ? `for ${stageFilter}` : 'yet'}.
           </div>
         )}
@@ -122,10 +122,10 @@ function RunLogRow({ stage, ev }) {
       : '';
   return (
     <div style={{ padding: '1px 0', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-      <span style={{ color: tokenColor('muted-foreground', '#64748b') }}>#{ev.seq}</span>{' '}
+      <span style={{ color: tokenColor('muted-foreground', '#94a3b8') }}>#{ev.seq}</span>{' '}
       <span style={{ color }}>{ev.status}</span>{' '}
       <span style={{ color: tokenColor('secondary-foreground', '#cbd5e1') }}>{stage}</span>
-      <span style={{ color: tokenColor('muted-foreground', '#64748b') }}>{kindTag}</span>
+      <span style={{ color: tokenColor('muted-foreground', '#94a3b8') }}>{kindTag}</span>
       <span style={{ color: tokenColor('muted-foreground', '#94a3b8') }}>{reason}{dur}{drip}{message}</span>
     </div>
   );
