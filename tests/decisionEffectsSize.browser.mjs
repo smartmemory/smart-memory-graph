@@ -278,3 +278,33 @@ test('phone 390: the graph has no line through a box and its words stay readable
   clean(seen, 'phone');
   readable(seen, ['d01']);
 });
+
+/** Column headings that are on the canvas and lie under a button, and the jargon a reader must not meet. */
+const faults = () => page.evaluate(() => {
+  const meet = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+  const view = document.querySelector('.de-view');
+  const canvas = view.querySelector('.de-canvas').getBoundingClientRect();
+  const buttons = [...view.querySelectorAll('.de-zoom button, .de-more')];
+  const titles = [...view.querySelectorAll('.de-column-title')].filter(t => meet(t.getBoundingClientRect(), canvas));
+  const covered = titles.flatMap(t => buttons.filter(b => meet(t.getBoundingClientRect(), b.getBoundingClientRect()))
+    .map(b => t.textContent + ' under ' + b.textContent));
+  const said = [view.innerText, view.textContent, ...[...view.querySelectorAll('[title], [aria-label]')].map(el => el.title + ' ' + el.getAttribute('aria-label'))].join('\n');
+  return { covered, jargon: said.match(/\bR\d+\b|\bhop \d+|\bd\d\d\b/g) || [], titles: titles.length };
+});
+
+test('at every size: no heading under a button, and no rule tag, hop count or id on screen', async () => {
+  let headings = 0;
+  for (const [width, height] of [[1920, 1080], [1200, 800], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    for (const name of await page.evaluate(() => window.caseNames)) {
+      await page.evaluate(n => window.show(n), name);
+      if (width < 650) await page.getByRole('button', { name: 'Graph', exact: true }).click();
+      await page.locator('.de-canvas').waitFor({ state: 'attached' });
+      await settle();
+      const found = await faults();
+      headings += found.titles;
+      assert.deepEqual([found.covered, found.jargon], [[], []], name + ' at ' + width);
+    }
+  }
+  assert.ok(headings > 0, 'headings were measured');
+});

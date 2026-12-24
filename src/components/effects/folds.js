@@ -84,6 +84,14 @@ export function strongest(nodes, links) {
   return [...nodes].sort((a, b) => (b.importance || 0) - (a.importance || 0) || (carried.get(b.id) || 0) - (carried.get(a.id) || 0));
 }
 
+const NUMBERS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+
+/** How far away in plain words ("six steps away"), or '' when the distance is not known. */
+export function stepsAway(hop) {
+  if (!(hop > 0)) return '';
+  return (NUMBERS[hop - 1] || hop) + (hop === 1 ? ' step away' : ' steps away');
+}
+
 /** What a group says. It says "may" as soon as one of its decisions hangs there by a suggestion only (foldNote). */
 export function foldLabel({ ids, way, suggested = [] }) {
   const n = ids.length;

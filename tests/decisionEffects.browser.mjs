@@ -100,10 +100,11 @@ test('A · ghost, directed retire arrow, strike and proposed/retiring tags', asy
 
 test('A · exactly three ripple links, with the frozen parents, hop labels and double borders', async () => {
   await show('email');
-  const paths = await edge('ripple').evaluateAll(es => es.map(e => [e.dataset.source, e.dataset.target, e.textContent.includes('R2') ? 2 : 1]));
-  assert.deepEqual(paths, [['vendor', 'support', 1], ['vendor', 'growth', 1], ['support', 'exports', 2]]);
-  for (const [, id, hop] of paths) {
-    assert.match(await node(id).getByRole('button').innerText(), new RegExp('R' + hop + ' · would need review'));
+  const paths = await edge('ripple').evaluateAll(es => es.map(e => [e.dataset.source, e.dataset.target, e.textContent]));
+  assert.deepEqual(paths.map(p => p.slice(0, 2)), [['vendor', 'support'], ['vendor', 'growth'], ['support', 'exports']]);
+  for (const [, id, title] of paths) {
+    assert.match(title, /^.+ triggers review of .+$/, 'the line says both rules by name on hover');
+    assert.match(await node(id).getByRole('button').innerText(), /^Would need review · /);
     assert.equal(await node(id).locator('button').evaluate(el => getComputedStyle(el).borderStyle), 'double');
   }
   await shot('04-ripple', page.locator('.de-frame'));
@@ -131,7 +132,7 @@ test('A · open conflict, both texts, reason, guarded save, scoped commit and st
   assert.equal(await node('A').locator('[data-ghost]').count(), 0);
   assert.equal(await node('eu').locator('[data-retired]').count(), 0);
   assert.deepEqual(await page.locator('.de-review-list button').allTextContents(), [
-    'R1 · Support may export tickets for analysis', 'R1 · Email templates are owned by the growth team', 'R2 · Ticket exports are anonymised before sharing',
+    'Support may export tickets for analysis', 'Email templates are owned by the growth team', 'Ticket exports are anonymised before sharing',
   ]);
 });
 
@@ -258,7 +259,7 @@ test('C · only the pilot billing decision needs review, plus human-review polic
   assert.match(await bar().innerText(), /0 conflicts · 1 replaced · 1 to review/);
   assert.equal(await edge('replaces').getAttribute('data-target'), 'pilot');
   assert.equal(await edge('ripple').getAttribute('data-target'), 'billing');
-  assert.match(await node('billing').getByRole('button').innerText(), /R1 · would need review/);
+  assert.match(await node('billing').getByRole('button').innerText(), /Would need review/);
   await show('propose');
   await button('Send for review').click();
   assert.match(await node('C').getByRole('button').innerText(), /held/);
@@ -321,7 +322,7 @@ test('F · wording is separate, uncompiled check is unknown, computed and stale 
   await page.keyboard.press('Escape');
   assert.equal(await aside().count(), 0);
   assert.match(await page.locator('.de-header').innerText(), /computed now/);
-  assert.match(await node('support').getByRole('button').innerText(), /R1 · checking/);
+  assert.match(await node('support').getByRole('button').innerText(), /Checking/);
   assert.match(await node('support').getByRole('button').innerText(), /◷ stale/);
   await node('support').getByRole('button').click();
   assert.equal(await aside().locator('time').getAttribute('datetime'), '2026-11-20T03:00:00Z');
@@ -344,10 +345,10 @@ test('F · 47 decisions open as a few readable cards, the rest in groups that ad
 test('F · what the server left out is a button whose list refocuses on each branch', async () => {
   await show('cut');
   assert.match(await page.locator('.de-frame-heading').innerText(), /7 more not shown/);
-  await button('+7 more at hop 1').click();
+  await button('7 more, one step away').click();
   assert.equal(await aside().getByRole('listitem').count(), 7);
   for (let i = 2; i <= 8; i++) {
-    await button('term-' + i).click();
+    await button('Rule not loaded ' + (i - 1)).click();
     assert.equal(await page.locator('output').innerText(), 'Refocus requested: term-' + i);
   }
 });
@@ -587,14 +588,14 @@ test('R1 conflict fill and border survive a simultaneous review', async () => {
     return [css.backgroundColor, css.borderTopColor];
   });
   const both = node('growth').getByRole('button');
-  assert.match(await both.innerText(), /R1/);
+  assert.match(await both.innerText(), /Would need review/);
   assert.deepEqual(await colours(both), await colours(node('eu').getByRole('button')));
   assert.notDeepEqual(await colours(both), await colours(node('support').getByRole('button')));
 });
 
 test('R1 node list spacing stays inside the node detail', async () => {
   await show('cut');
-  await button('+7 more at hop 1').click();
+  await button('7 more, one step away').click();
   const list = aside().getByRole('list');
   const spacing = el => [getComputedStyle(el).marginBlockStart, getComputedStyle(el).paddingInlineStart];
   const overflow = await list.evaluate(spacing);

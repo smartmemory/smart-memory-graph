@@ -85,7 +85,7 @@ export function graphLinks(data, effects, nodes, today, path, choices) {
         { partner: c.id, freshness: c.freshness });
     }
     for (const r of visibleReview(effects)) {
-      if (!hasSuggestedParent(r.id, r.via)) add(r.via, r.id, 'ripple', 'R' + r.hop);
+      if (!hasSuggestedParent(r.id, r.via)) add(r.via, r.id, 'ripple', 'triggers review of');
     }
   }
   const pair = (a, b) => JSON.stringify([a, b].sort());

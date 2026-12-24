@@ -6,7 +6,8 @@ import addFormats from 'ajv-formats';
 import { expect, it } from 'vitest';
 import schema from '../contracts/decision-effects.json';
 import { focusWindow, graphLinks } from '../src/components/effects/focusGraph.js';
-import { nodeState } from '../src/components/effects/EffectsCanvas.jsx';
+import { nameOf, nodeState } from '../src/components/effects/EffectsCanvas.jsx';
+import { stepsAway } from '../src/components/effects/folds.js';
 
 const today = '2026-11-27';
 const computed = { kind: 'computed' };
@@ -43,9 +44,15 @@ it('draws, links and tags every dependent of a six-hop chain', () => {
   const { nodes } = focusWindow(data, effects, today, false, []);
   expect(nodes.map(n => n.id).sort()).toEqual([...ids].sort());
   const links = graphLinks(data, effects, nodes, true, [], {}).filter(l => l.kind === 'ripple');
-  expect(links.map(l => [l.source, l.target, l.label])).toEqual(
-    ids.slice(1).map((id, n) => [ids[n], id, 'R' + (n + 1)]),
+  expect(links.map(l => [l.source, l.target])).toEqual(
+    ids.slice(1).map((id, n) => [ids[n], id]),
   );
   const deepest = nodeState(nodes.find(n => n.id === 'd7'), effects, today, {});
-  expect(deepest.tags).toContain('R6 · needs review');
+  expect(deepest.tags).toContain('needs review');
+});
+
+it('says a distance in plain words and never shows an id for a missing name', () => {
+  expect([0, undefined, 1, 6, 12, 13].map(stepsAway)).toEqual(['', '', 'one step away', 'six steps away', 'twelve steps away', '13 steps away']);
+  expect(nameOf({ id: 'dec_9f', label: ' Keep EU data in the EU ' })).toBe('Keep EU data in the EU');
+  expect([nameOf({ id: 'dec_9f', label: '  ' }), nameOf(undefined)]).toEqual(['Unnamed rule', 'Unnamed rule']);
 });

@@ -119,12 +119,12 @@ function useCanvas(element, { setSize, zoomAt, pan }, onSize) {
     }
     /** Tab to a box out of view brings it in; the browser's own scrolling of the frame is undone. */
     function focus(event) {
-      for (const el of [svg, svg.parentElement]) { el.scrollLeft = 0; el.scrollTop = 0; }
+      for (const el of [svg, svg.parentElement, svg.parentElement.parentElement]) { el.scrollLeft = 0; el.scrollTop = 0; }
       if (!event.target.matches(':focus-visible')) return;
       const box = event.target.getBoundingClientRect();
       const canvas = svg.getBoundingClientRect();
       const move = (from, to, low, high) => (from < low + MARGIN ? low + MARGIN - from : to > high - MARGIN ? Math.max(high - MARGIN - to, low + MARGIN - from) : 0);
-      const [x, y] = [move(box.left, box.right, canvas.left, canvas.right), move(box.top, box.bottom, canvas.top + 40, canvas.bottom)];
+      const [x, y] = [move(box.left, box.right, canvas.left, canvas.right), move(box.top, box.bottom, canvas.top, canvas.bottom)];
       if (x || y) pan(x, y);
     }
     measure();
@@ -184,8 +184,10 @@ export default function EffectsViewport({ loading, graph, children, maxFit = 1, 
       <Button variant="outline" size="sm" onClick={camera.fit}>Fit</Button>
       {camera.moved && <Button variant="outline" size="sm" onClick={camera.restart}>Start view</Button>}
     </div>
-    <svg aria-busy={loading} ref={element} className="de-canvas" role="group" aria-label="Decision graph"
-      viewBox={[left, top, size.width / view.scale, size.height / view.scale].join(' ')} {...drag}>{children}</svg>
+    <div className="de-stage">
+      <svg aria-busy={loading} ref={element} className="de-canvas" role="group" aria-label="Decision graph"
+        viewBox={[left, top, size.width / view.scale, size.height / view.scale].join(' ')} {...drag}>{children}</svg>
+    </div>
     <MoreHints graph={graph} view={view} size={size} pan={pan} weigh={weigh} />
   </div>;
 }

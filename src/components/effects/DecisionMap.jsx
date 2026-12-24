@@ -6,7 +6,7 @@
 // focuses it (the one-decision view). Reads nothing: the host passes the map and the draft's preview.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import EffectsCanvas, { formatDate } from './EffectsCanvas';
+import EffectsCanvas, { formatDate, nameOf } from './EffectsCanvas';
 import EffectsList from './EffectsList';
 import { CommitBar, RulesSlider } from './EffectControls';
 import EffectsLegend, { mapLegendKeys } from './EffectsLegend';
@@ -121,7 +121,7 @@ function useMapCommit(draft, actions, today, panels) {
   return {
     ...state,
     unsettled: unsettledConflicts(draft || empty, state.choices, state.dropChoices),
-    drops: (draft?.drops || []).map(d => ({ ...d, label: labels.get(d.id) || d.id })),
+    drops: (draft?.drops || []).map(d => ({ ...d, label: nameOf({ label: labels.get(d.id) }) })),
     onSave: live && policyKnown && actions.onCommit ? () => state.commit(state.choices) : undefined,
   };
 }

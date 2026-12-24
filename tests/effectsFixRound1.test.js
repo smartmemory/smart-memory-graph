@@ -68,7 +68,7 @@ describe('a draft looked at on an earlier date', () => {
   it('hangs what the server left out on a card that is drawn when the chosen decision is not', () => {
     const input = draftOf(15, 2);
     input.effects.overflow = [{ date: '2026-12-23', hop: 3, branchId: 'x', count: 4 }];
-    expect(render(input, 'graph', '2026-12-23')).toContain('+4 more at hop 3');
+    expect(render(input, 'graph', '2026-12-23')).toContain('4 more, three steps away');
   });
 });
 

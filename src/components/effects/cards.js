@@ -145,7 +145,10 @@ export function nodeState(node, effects, date, choices, cardDate = formatDate, i
   return { ghost, held, partner, chosen: focus && !ghost, fading: !!(retiring || retired), review, tags };
 }
 
-export const reviewMeta = review => 'R' + review.hop + ' · ' + reviewLabel(review.state).toLowerCase();
+export const reviewMeta = review => reviewLabel(review.state).toLowerCase();
+
+/** A rule by its own name. An id is never shown in place of a name that is not there. */
+export const nameOf = node => String(node?.label || '').trim() || 'Unnamed rule';
 
 // =============================================================================
 // 3. Size

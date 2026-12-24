@@ -2,10 +2,10 @@ import { useMemo, useState } from 'react';
 import { isDropConflict, unsettledConflicts, useCommit, usePanel, useThemeStyle } from './useEffectsState';
 import DecisionMap, { DisplayToggle, GraphOrList, ScopeToggle } from './DecisionMap';
 import EffectsList from './EffectsList';
-import EffectsCanvas, { FreshnessChip } from './EffectsCanvas';
+import EffectsCanvas, { FreshnessChip, nameOf } from './EffectsCanvas';
 import { checkAllowsSave, CommitBar, ConflictCard, DecisionCard, RulesSlider } from './EffectControls';
 import { focusWindow, graphLinks, visibleReview } from './focusGraph';
-import { foldLabel, foldNote, reachOf, strongest, unfold } from './folds';
+import { foldLabel, foldNote, reachOf, stepsAway, strongest, unfold } from './folds';
 import SuggestedLinkActions from './SuggestedLinkActions';
 import EffectsLegend from './EffectsLegend';
 import useRulesHistory from './useRulesHistory';
@@ -32,7 +32,7 @@ function canvasPills({ unfolded, toggle, stubs, home, byId, effects, today, open
   }
   for (const [hop, branches] of branchesByHop) {
     const count = Array.from(branches.values()).reduce((sum, n) => sum + n, 0);
-    pill('+' + count + ' more at hop ' + hop, home, () => openPanel('overflow', hop), { stub: true });
+    pill([count + ' more', stepsAway(hop)].filter(Boolean).join(', '), home, () => openPanel('overflow', hop), { stub: true });
   }
   const related = effects.possibly_related ?? effects.possiblyRelated ?? [];
   if (today && related.length) {
@@ -62,18 +62,18 @@ function DetailDrawer({ data, effects, actions, model }) {
         choices={choices} onSelect={id => model.setPanel({ kind: 'node', id })} onWhy={canShowPath ? () => { setPath(selectedPath); closePanel(); } : null} />}
       {suggestions.length > 0 && <section className="de-detail" aria-label="Suggested links"><h3>Suggested links</h3>
         <ul>{suggestions.map(({ source, target, reason }) => <li key={JSON.stringify([source, target])}>
-          {byId.get(source)?.label || source} → {byId.get(target)?.label || target}
+          {nameOf(byId.get(source))} → {nameOf(byId.get(target))}
           <p>Suggested by decision dependencies{reason && ' · ' + reason}</p>
           {today && <SuggestedLinkActions source={source} target={target} actions={actions} />}
         </li>)}</ul></section>}
-      {panel.kind === 'conflict' && conflict && <ConflictCard key={panel.id} focus={focus} partner={selected || { label: conflict.id }}
+      {panel.kind === 'conflict' && conflict && <ConflictCard key={panel.id} focus={focus} partner={selected || { label: nameOf() }}
         conflict={conflict} proposed={effects.phase === 'draft'} choice={conflict.resolution || choices[conflict.id]} busy={busy}
         noReplace={model.replaceBlock?.(effects, choices, conflict.id)} onTakeBack={takeBack}
         onResolve={!conflict.resolution && !isDropConflict(effects, conflict.id) && draft && policyKnown && checkAllowsSave(effects.conflict_check) && actions.onCommit ? resolve : null} onCancel={cancel} />}
-      {panel.kind === 'overflow' && <section className="de-detail"><h3>Branches at hop {panel.id}</h3>
-        <ul>{Array.from(branchesByHop.get(panel.id) || [], ([id, count]) =>
+      {panel.kind === 'overflow' && <section className="de-detail"><h3>{['Not shown', stepsAway(panel.id)].filter(Boolean).join(', ')}</h3>
+        <ul>{Array.from(branchesByHop.get(panel.id) || [], ([id, count], i) =>
           <li key={id}><button disabled={!actions.onRefocus} onClick={() => actions.onRefocus(id)}>
-            {byId.get(id)?.label || id}{count > 1 && ' (' + count + ' more)'}</button></li>)}</ul></section>}
+            {byId.has(id) ? nameOf(byId.get(id)) : 'Rule not loaded ' + (i + 1)}{count > 1 && ' (' + count + ' more)'}</button></li>)}</ul></section>}
       {panel.kind === 'related' && <section className="de-detail"><h3>Possibly related by wording</h3>
         <ul>{related.map(n => <li key={n.id}>{n.label}</li>)}</ul></section>}
     </aside>;
@@ -142,7 +142,7 @@ function useEffectsModel(data, effects, actions, history) {
   const focus = byId.get(effects.focus);
   const review = today ? visibleReview(effects) : [];
   const unsettled = unsettledConflicts(effects, choices, state.dropChoices);
-  const drops = (effects.drops || []).map(d => ({ ...d, label: byId.get(d.id)?.label || d.id }));
+  const drops = (effects.drops || []).map(d => ({ ...d, label: nameOf(byId.get(d.id)) }));
   function select(value, retired, dragging) {
     history.select(value, retired, dragging);
     setPanel(null);
@@ -184,7 +184,7 @@ function Sidebar({ model, effects, actions, proposal }) {
     <HostSlot>{typeof proposal === 'function' ? proposal({ today }) : proposal}</HostSlot>
     {today && effects.phase === 'standing' && !!review.length && <section className="de-review-list"><h3>Needs review</h3>
       <ul>{review.map(r => <li key={r.id}><button onClick={() => openPanel('node', r.id)} disabled={!byId.has(r.id)}>
-        R{r.hop} · {byId.get(r.id)?.label || r.id}</button></li>)}</ul></section>}
+        {nameOf(byId.get(r.id))}</button></li>)}</ul></section>}
     {error && <p role="alert">{error}</p>}
     {draft && <CommitBar effects={effects} unsettled={unsettled} review={review} busy={busy} onCancel={cancel}
       onConflict={id => openPanel('conflict', id)} onSave={policyKnown && actions.onCommit && (() => commit(choices))}

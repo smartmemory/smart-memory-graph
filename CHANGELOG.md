@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - Effects: plain words, and headings clear of the buttons (BUG-WEB-EFFECTS-VIEW-UNREADABLE-AT-SIZE-1, 2026-12-24)
+
+- fix: no rule tags on screen. A card to review says "Would need review" instead of "R1 · would need review", the review lists give the rule's own name, and a ripple line says "<rule> triggers review of <rule>" on hover and in the list view.
+- fix: the marker for what was left out reads "1 more, six steps away" instead of "+1 more at hop 6".
+- fix: an internal id is never shown in place of a missing name, also in the screen reader name of a suggested link.
+- fix: the zoom buttons and the upper "more" buttons have a row of their own, so they no longer cover the column headings.
+
 ## Unreleased - Effects is readable with many decisions (BUG-WEB-EFFECTS-VIEW-UNREADABLE-AT-SIZE-1, 2026-12-24)
 
 - fix: the Effects graph opens at a readable size (card text 12 px or more) instead of shrinking everything to fit. "Fit" still shows everything, "Start view" goes back, and a hint such as "20 more to the right" says where the rest is.
