@@ -5,6 +5,7 @@ export function visibleReview(effects) {
 }
 
 // Pick the focused window before layout. Never query an adapter to fill a gap.
+// ``hidden`` holds the nodes that did not fit; ``overflow`` counts them after what the server itself left out.
 export function focusWindow(data, effects, date, showRetired, path) {
   const today = date === effects.today;
   const draft = effects.phase !== 'standing';
@@ -13,6 +14,7 @@ export function focusWindow(data, effects, date, showRetired, path) {
   const reviews = new Map(today ? visibleReview(effects).map(r => [r.id, r]) : []);
   const why = new Set(path);
   const overflow = [];
+  const hidden = [];
   for (const stub of effects.overflow || []) {
     if (stub.date === date && stub.count > 0) overflow.push({ ...stub });
   }
@@ -51,9 +53,10 @@ export function focusWindow(data, effects, date, showRetired, path) {
       perHop.set(hop, count + 1);
     } else {
       overflow.push({ hop, branchId: node.id, count: 1 });
+      hidden.push(node);
     }
   }
-  return { nodes, overflow: overflow };
+  return { nodes, hidden, overflow };
 }
 
 export function graphLinks(data, effects, nodes, today, path, choices) {

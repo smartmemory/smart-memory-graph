@@ -5,30 +5,37 @@ import EffectsList from './EffectsList';
 import EffectsCanvas, { FreshnessChip } from './EffectsCanvas';
 import { checkAllowsSave, CommitBar, ConflictCard, DecisionCard, RulesSlider } from './EffectControls';
 import { focusWindow, graphLinks, visibleReview } from './focusGraph';
+import { foldLabel, foldsOf, reachOf } from './folds';
 import SuggestedLinkActions from './SuggestedLinkActions';
 import EffectsLegend from './EffectsLegend';
 import useRulesHistory from './useRulesHistory';
 import { Button, EffectsHeading, EffectsUiProvider, HostSlot } from './ui';
 import './effects.css';
 
+const NONE = new Set();
 
-function canvasPills(overflow, byId, effects, today, openPanel) {
-  // Auxiliary pills live on the canvas. Layout IDs must never shadow a caller's node ID.
+/** The buttons hung under the boxes: a fold for what is not drawn, what the server left out, what only sounds alike. */
+function canvasPills({ folds, opened, toggle, stubs, byId, effects, today, openPanel }) {
+  // Layout IDs must never shadow a caller's node ID.
   const extras = [];
-  function pill(label, anchor, onClick, stub = false) {
+  function pill(label, anchor, onClick, more = {}) {
     let key = 'effects-pill-' + extras.length;
     while (byId.has(key)) key += '_';
-    extras.push({ key, label, anchor, onClick, stub });
+    extras.push({ key, label, anchor, onClick, ...more });
+  }
+  for (const [anchor, fold] of folds) {
+    const open = opened.has(anchor);
+    pill(foldLabel(fold, open), anchor, () => toggle(anchor), { open });
   }
   const branchesByHop = new Map();
-  for (const { hop, branchId, count } of overflow) {
+  for (const { hop, branchId, count } of stubs) {
     if (!branchesByHop.has(hop)) branchesByHop.set(hop, new Map());
     const branches = branchesByHop.get(hop);
     branches.set(branchId, (branches.get(branchId) || 0) + count);
   }
   for (const [hop, branches] of branchesByHop) {
     const count = Array.from(branches.values()).reduce((sum, n) => sum + n, 0);
-    pill('+' + count + ' more at hop ' + hop, effects.focus, () => openPanel('overflow', hop), true);
+    pill('+' + count + ' more at hop ' + hop, effects.focus, () => openPanel('overflow', hop), { stub: true });
   }
   const related = effects.possibly_related ?? effects.possiblyRelated ?? [];
   if (today && related.length) {
@@ -76,6 +83,38 @@ function DetailDrawer({ data, effects, actions, model }) {
 
 }
 
+/** Which decisions are drawn, which are folded under which box, and how far a change of the chosen one reaches. */
+function useDrawing({ data, effects, date, showRetired, path, today, choices }) {
+  const [open, setOpen] = useState({ focus: null, ids: new Set() });
+  const [fold, setFold] = useState(null);
+  const base = useMemo(() => focusWindow(data, effects, date, showRetired, path), [data, effects, date, showRetired, path]);
+  const all = useMemo(() => {
+    const nodes = [...base.nodes, ...base.hidden];
+    const links = graphLinks(data, effects, nodes, today, path, choices);
+    return { nodes, links, folds: foldsOf(base.nodes.map(n => n.id), base.hidden.map(n => n.id), links, base.nodes.some(n => n.id === effects.focus) ? effects.focus : base.nodes[0]?.id) };
+  }, [base, data, effects, today, path, choices]);
+  const opened = open.focus === effects.focus ? open.ids : NONE;
+  const drawn = useMemo(() => {
+    const ids = new Set([...base.nodes.map(n => n.id), ...[...all.folds].flatMap(([anchor, f]) => (opened.has(anchor) ? f.ids : []))]);
+    return { nodes: all.nodes.filter(n => ids.has(n.id)), links: all.links.filter(l => ids.has(l.source) && ids.has(l.target)) };
+  }, [base, all, opened]);
+  const stubs = useMemo(() => (effects.overflow || []).filter(s => s.date === date && s.count > 0), [effects, date]);
+  const reach = useMemo(() => (effects.phase === 'standing' && !path.length ? reachOf(effects.focus, all.links) : null), [effects, path, all]);
+  function change(id, ids) {
+    setOpen({ focus: effects.focus, ids });
+    setFold({ id });
+  }
+  function toggle(anchor) {
+    const ids = new Set(opened);
+    if (!ids.delete(anchor)) ids.add(anchor);
+    change(anchor, ids);
+  }
+  const allOpen = all.folds.size > 0 && [...all.folds.keys()].every(id => opened.has(id));
+  return { ...drawn, folds: all.folds, opened, fold, reach, stubs, toggle, allOpen,
+    toggleAll: () => change(effects.focus, new Set(allOpen ? [] : all.folds.keys())),
+    hidden: all.nodes.length - drawn.nodes.length + stubs.reduce((sum, s) => sum + s.count, 0) };
+}
+
 function useEffectsModel(data, effects, actions, history) {
   const { date, retired: showRetired } = history.view;
   const [path, setPath] = useState([]);
@@ -88,28 +127,29 @@ function useEffectsModel(data, effects, actions, history) {
   const { choices } = state;
   const byId = useMemo(() => new Map(data.nodes.map(n => [n.id, n])), [data.nodes]);
   const labels = useMemo(() => new Map(data.nodes.map(n => [n.id, n.label])), [data.nodes]);
-  const { nodes, overflow } = useMemo(() => focusWindow(data, effects, date, showRetired, path),
-    [data, effects, date, showRetired, path]);
-  const links = useMemo(() => graphLinks(data, effects, nodes, today, path, choices), [data, effects, nodes, today, path, choices]);
+  const drawing = useDrawing({ data, effects, date, showRetired, path, today, choices });
   const focus = byId.get(effects.focus);
   const review = today ? visibleReview(effects) : [];
   const unsettled = unsettledConflicts(effects, choices, state.dropChoices);
   const drops = (effects.drops || []).map(d => ({ ...d, label: byId.get(d.id)?.label || d.id }));
-  const hidden = overflow.reduce((sum, s) => sum + s.count, 0);
   function select(value, retired, dragging) {
     history.select(value, retired, dragging);
     setPanel(null);
     setPath([]);
   }
-  return { ...panels, ...state, ...canvasPills(overflow, byId, effects, today, openPanel),
-    byId, labels, today, date, path, setPath, nodes, links, focus, draft,
-    policyKnown, review, unsettled, drops, hidden, select };
+  // One list per drawing: the canvas lays out again when it changes.
+  const pills = useMemo(() => canvasPills({ ...drawing, byId, effects, today, openPanel }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [drawing.folds, drawing.opened, drawing.stubs, byId, effects, today]);
+  return { ...panels, ...state, ...pills, ...drawing,
+    byId, labels, today, date, path, setPath, focus, draft, policyKnown, review, unsettled, drops, select };
 }
 
 function EffectsFrame({ model, data, effects, actions, loading, display, onDisplay }) {
-  const { today, hidden, path, links, setPath, nodes, date, choices, extras, openPanel } = model;
+  const { today, hidden, path, links, setPath, nodes, date, choices, extras, openPanel, folds, allOpen, toggleAll, reach, fold, panel } = model;
   return <div className="de-frame">
       <div className="de-frame-heading"><span>Decision neighbourhood{hidden > 0 && ` · ${hidden} more not shown`}</span>
+        {folds.size > 0 && <Button variant="outline" size="sm" onClick={toggleAll}>{allOpen ? 'Close all folds' : 'Open all folds'}</Button>}
         {!today && <strong>Review and conflict marks are shown for today only.</strong>}
         {today && effects.sweepWatermark && <span>Conflicts checked for changes since {effects.sweepWatermark} only.</span>}
         <DisplayToggle display={display} onDisplay={onDisplay} />
@@ -119,7 +159,7 @@ function EffectsFrame({ model, data, effects, actions, loading, display, onDispl
           <span key={link.source + ':' + link.target}>Step {path.indexOf(link.target) + 1} <FreshnessChip result={link.freshness} /></span>)}
         <Button variant="outline" size="sm" onClick={() => setPath([])}>Clear path</Button></div>}
       <GraphOrList display={display} canvas={<EffectsCanvas loading={loading} nodes={nodes} links={links} effects={effects} date={date} path={path} choices={choices}
-        extras={extras} onSuggestion={link => openPanel('link', link.id)} onSelect={id => openPanel('node', id)} onConflict={id => openPanel('conflict', id)} />}
+        extras={extras} reach={reach} fold={fold} selected={panel?.kind === 'node' ? panel.id : null} onSuggestion={link => openPanel('link', link.id)} onSelect={id => openPanel('node', id)} onConflict={id => openPanel('conflict', id)} />}
         list={<EffectsList nodes={nodes} links={links} effects={effects} date={date} choices={choices} onSelect={id => openPanel('node', id)} />} />
 
     <DetailDrawer model={model} data={data} effects={effects} actions={actions} />

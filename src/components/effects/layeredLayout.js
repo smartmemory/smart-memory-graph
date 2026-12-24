@@ -10,7 +10,7 @@ import { routeLayers } from './layeredRoutes.js';
 
 export const COLUMN = 256;
 /** Free space above the boxes: the zoom buttons and the column headings. */
-export const TOP = 58;
+export const TOP = 66;
 const SIDE = 24;
 const BELOW = 22;
 const WIDEST_LANE = 170;
@@ -42,7 +42,7 @@ export function layeredLayout(nodes, links, sizeOf, { focus = null, room = ROOM 
     /** Each step from the chosen decision and where its columns stand. */
     steps: () => [...new Set(placed.groups[0].columns.map(c => c.step))].map(step => {
       const own = placed.groups[0].columns.map((c, i) => (c.step === step ? i : -1)).filter(i => i >= 0);
-      return { step, left: routed.columns[own[0]].left, right: routed.columns[own.at(-1)].right };
+      return { step, ids: placed.groups[0].columns.filter(c => c.step === step).flatMap(c => c.ids), left: routed.columns[own[0]].left, right: routed.columns[own.at(-1)].right };
     }),
     /** The ids in reading order: column by column, each from the top. */
     order: () => [...routed.boxes].sort(([, a], [, b]) => a.column - b.column || a.y - b.y).map(([id]) => id),
