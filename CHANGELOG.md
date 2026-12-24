@@ -7,6 +7,9 @@
 - fix: the pressed "Path" and "Link" buttons and the hovered delete confirm are one shade deeper in Dark, so their white words read.
 - fix: Ask panel, run log and replay bar: the same on a host without the design tokens. A citation in the Ask panel takes the accent made for text in Dark. In the Effects list the small words of a replaced row stay readable.
 - test: `tests/darkContrast.test.js` reads the JSX of every component and measures each text and icon it finds.
+## Unreleased - Effects: a confirmed link keeps its group confirmed (BUG-GRAPH-FOLD-CONFIRMED-FIRST-1, 2026-12-25)
+
+- fix: a hidden decision that confirmed links reach, up or down, is counted and grouped as confirmed. Before, a suggested link on another side could take it first, so the confirmed prerequisite was missing from the collapsed view or shown as only suggested.
 
 ## Unreleased - Effects: plain words, and headings clear of the buttons (BUG-WEB-EFFECTS-VIEW-UNREADABLE-AT-SIZE-1, 2026-12-24)
 
