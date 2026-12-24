@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { build } from 'esbuild';
+import './fixtures/deadline.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright-core');
 const captures = process.env.DECISION_EFFECTS_SCREENSHOTS;

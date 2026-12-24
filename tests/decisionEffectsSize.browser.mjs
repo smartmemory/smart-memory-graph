@@ -9,6 +9,7 @@ import path from 'node:path';
 import { build } from 'esbuild';
 import forty from './fixtures/effects-forty.json' with { type: 'json' };
 import { measureEffects } from './fixtures/effectsGeometry.js';
+import './fixtures/deadline.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright-core');
 const shots = process.env.EFFECTS_SIZE_SHOTS;
