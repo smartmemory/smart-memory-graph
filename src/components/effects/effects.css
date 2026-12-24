@@ -184,7 +184,8 @@
 .de-scroll { position: relative; overflow: hidden; }
 .de-canvas { position: absolute; inset: 0; height: 100%; touch-action: none; cursor: grab; user-select: none; }
 .de-canvas:active { cursor: grabbing; }
-.de-zoom { position: absolute; top: var(--de-gap); left: var(--de-gap); z-index: 1; display: flex; gap: 4px; }
+/* A solid ground: a host's outline button is see-through, and a zoomed card can lie under it. */
+.de-zoom { position: absolute; top: var(--de-gap); left: var(--de-gap); z-index: 1; display: flex; gap: 4px; background: var(--de-bg); border-radius: 6px; box-shadow: 0 0 0 4px var(--de-bg); }
 .de-zoom button:not([data-host-ui]) { min-width: 34px; box-shadow: 0 1px 3px color-mix(in srgb, var(--de-ink) 12%, transparent); }
 .de-time { display: flex; gap: var(--de-gap) var(--de-pad); padding: var(--de-gap) var(--de-pad); background: var(--de-card); }
 .de-date-label { align-self: flex-start; display: flex; align-items: baseline; gap: 8px; color: var(--de-muted); font-size: var(--de-text-meta); line-height: var(--de-lh-meta); }
@@ -306,7 +307,9 @@
 .de-view button.de-more { position: absolute; z-index: 1; font-size: 13px; line-height: 18px; font-weight: 600; padding: 5px 12px; border-radius: 999px;
   border-color: var(--de-line); box-shadow: 0 1px 4px color-mix(in srgb, var(--de-ink) 18%, transparent); }
 .de-more[data-side=right] { top: var(--de-gap); right: var(--de-gap); }
-.de-more[data-side=left] { top: calc(var(--de-gap) + 40px); left: var(--de-gap); }
+/* Low on the left: the zoom buttons and the column headings are above. */
+.de-more[data-side=left] { bottom: 8px; left: var(--de-gap); }
 .de-more[data-side=above] { top: var(--de-gap); left: 50%; transform: translateX(-50%); }
 .de-more[data-side=below] { bottom: 8px; left: 50%; transform: translateX(-50%); }
+@media (max-width: 650px) { .de-more[data-side=right] { top: auto; bottom: 8px; } .de-more[data-side=below] { bottom: 46px; } }
 @media (prefers-reduced-motion: no-preference) { .de-canvas [data-node], .de-canvas .de-edge { transition: opacity .12s; } }

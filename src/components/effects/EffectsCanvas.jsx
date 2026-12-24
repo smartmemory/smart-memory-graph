@@ -179,7 +179,7 @@ function useCards({ nodes, dateNodes, effects, date, choices, groups, measure })
       const state = nodeState(node, effects, date, choices, cardDate, !groups);
       const tags = [...state.tags, ...(state.review?.freshness.stale ? ['◷ stale'] : [])];
       const kind = !groups && state.review ? reviewMeta(state.review) : cardKind(node, boxed);
-      return [node.id, { state, tags, meta: kind + ' · ' + cardDate(node.validFrom),
+      return [node.id, { state, tags, meta: (state.chosen && kind === 'Decision' ? '' : kind + ' · ') + cardDate(node.validFrom),
         face: cardFace(node, (state.ghost ? 'Draft: ' : '') + node.label, tags, measure) }];
     }));
   }, [nodes, dateNodes, effects, date, choices, groups, measure]);
