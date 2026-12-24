@@ -2,7 +2,7 @@
 // dependency layout with the area named on each card, and the draft summary naming what it replaces and sends to review.
 // Ground truth is the study's three-decision example (docs PRODUCT-UX-1/refinements/effects-*.png): Launch 17 Dec
 // depends on Access 15 Dec and on Launch 13 Dec; a draft "Pause exports" replaces Access 15 Dec and sends Launch 17 Dec
-// to review (R1). Asserts the mechanism: the rows, links and buttons drawn.
+// to review. Asserts the mechanism: the rows, links and buttons drawn.
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -70,7 +70,7 @@ describe('the list is the same nodes and directed links as the graph', () => {
     const links = graphLinks(draft.data, effects, shown, true, [], {});
     const rows = listRows(shown, links);
     expect(rows.find(r => r.node.id === 'draft').outgoing.map(l => [l.label, l.other.id])).toContainEqual(['replaces', 'access']);
-    expect(rows.find(r => r.node.id === 'access').outgoing.map(l => [l.label, l.other.id])).toContainEqual(['R1', 'launch']);
+    expect(rows.find(r => r.node.id === 'access').outgoing.map(l => [l.label, l.other.id])).toContainEqual(['triggers review of', 'launch']);
   });
 });
 
@@ -129,7 +129,7 @@ describe('the draft summary names what would change', () => {
     expect(html).toMatch(/data-select="access"[^>]*>Keep exports available/);
     expect(html).toContain('Would need review');
     expect(html).toMatch(/data-select="launch"[^>]*>Keep the pilot launch/);
-    expect(html).toContain('depends on');
+    expect(html).toContain('Depends on');
     // Never a claim that something is unaffected.
     expect(html).not.toMatch(/stays in place|unaffected/i);
   });

@@ -588,7 +588,7 @@ test('R1 conflict fill and border survive a simultaneous review', async () => {
     return [css.backgroundColor, css.borderTopColor];
   });
   const both = node('growth').getByRole('button');
-  assert.match(await both.innerText(), /R1/);
+  assert.match(await both.innerText(), /Would need review/);
   assert.deepEqual(await colours(both), await colours(node('eu').getByRole('button')));
   assert.notDeepEqual(await colours(both), await colours(node('support').getByRole('button')));
 });
