@@ -94,6 +94,25 @@ describe.each(RUNS)('a run %s', (_name, offsets) => {
   });
 });
 
+it('the arrow keys move 0.05 s, reach the end and stop at both ends', async () => {
+  await open([0, 0.1, 0.12]);
+  const press = (key) => act(async () => {
+    slider().dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+  });
+  await press('ArrowLeft');
+  expect(clock.now).toBe(clock.firstTs);
+  await press('ArrowRight');
+  expect(clock.now).toBeCloseTo(START + 0.05, 5);
+  await press('ArrowUp');
+  await press('ArrowRight');
+  await press('ArrowRight');
+  expect(clock.now).toBe(clock.lastTs);
+  expect(drawn).toEqual([0, 1, 2]);
+  await press('ArrowDown');
+  expect(clock.now).toBeCloseTo(START + 0.07, 5);
+  expect(drawn).toEqual([0]);
+});
+
 it('a run of a single moment draws everything and stops', async () => {
   await open([0, 0, 0]);
   expect(slider().disabled).toBe(true);
