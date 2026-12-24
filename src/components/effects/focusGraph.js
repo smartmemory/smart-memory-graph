@@ -46,7 +46,8 @@ export function focusWindow(data, effects, date, showRetired, path) {
     // Keep a provenance chain intact even when its intermediate hop is full.
     reservedPath.delete(node.id);
     const subjectFits = node.type !== 'entity' || subjects < 5 || why.has(node.id);
-    const hopFits = count < 12 || why.has(node.id) || kind === 'focus';
+    // What hangs on the chosen decision directly or one step further is drawn whole, within the 40; farther steps take 12.
+    const hopFits = hop <= 2 || count < 12 || why.has(node.id) || kind === 'focus';
     if (kind !== 'outside' && subjectFits && hopFits && nodes.length + reservedPath.size < 40) {
       if (node.type === 'entity') subjects++;
       nodes.push(node);

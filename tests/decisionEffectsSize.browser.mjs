@@ -124,17 +124,24 @@ test('a fold says how many and on what, opens in place, and folds again', async 
   assert.ok(before.folds.length > 0);
   const hidden = before.folds.map(f => Number(f.id.match(/(\d+) more depends? on this/)[1])).reduce((a, b) => a + b, 0);
   assert.equal(hidden, 22);
+  let kept = 0;
   for (let i = 0; i < before.folds.length; i++) {
     const words = before.folds[i].id.slice('fold: '.length);
     const fold = page.locator('.de-pill').nth(i);
+    await fold.focus(); // brings one that stands outside the view into it, as Tab does
+    const from = await measure();
     await fold.click();
     const open = await measure();
     assert.ok(open.boxes.length > 18, words);
-    assert.ok(Math.abs(at(open).left - at(before).left) < 1.5 && Math.abs(at(open).top - at(before).top) < 1.5, words + ': the chosen decision moved');
+    if (from.whole.includes('d01')) {
+      kept++;
+      assert.ok(Math.abs(at(open).left - at(from).left) < 1.5 && Math.abs(at(open).top - at(from).top) < 1.5, words + ': the chosen decision moved');
+    }
     clean(open, words);
     await page.locator('.de-pill[aria-expanded=true]').click();
     assert.equal((await measure()).boxes.length, 18);
   }
+  assert.ok(kept >= 4, kept + ' folds opened with the chosen decision in view');
 });
 
 test('one decision with everything open: no line through a box', async () => {
@@ -153,7 +160,7 @@ test('one decision with everything open: no line through a box', async () => {
 
 test('the chosen decision and the way a change travels are said on the page', async () => {
   const seen = await show('one');
-  assert.match(await page.locator('[data-node=d01]').innerText(), /chosen decision/i);
+  assert.match(await page.locator('[data-node=d01] button').innerText(), /chosen decision/i);
   assert.match(seen.labels.map(l => l.id).join(' '), /A change here reaches these 6 first.*then these 11/);
   const [chosen, ...rest] = ['d01', 'd02', 'd08'].map(id => seen.boxes.find(b => b.id === id));
   rest.reduce((from, to) => { assert.ok(to.left > from.right, 'left to right'); return to; }, chosen);
