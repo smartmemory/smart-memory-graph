@@ -333,7 +333,7 @@ describe('census: hard-coded dark colour on a surface (class guard)', () => {
 
   // Every remaining raw hex, by file, with the reason it stays. A new hex anywhere fails this row.
   const KEEP = {
-    'internal/cytoscapeStyles.js': { n: 26, why: 'canvas styles: mode defaults, signal colours (highlight amber, neighbour blue, streaming cyan, grounding green), grounded border slate-500 (holds on both), and doc comments' },
+    'internal/cytoscapeStyles.js': { n: 23, why: 'canvas styles: mode defaults, signal colours (highlight amber, neighbour blue, streaming cyan, grounding green), grounded border slate-500 (holds on both), and doc comments' },
     'components/PipelineDag.jsx': { n: 17, why: 'pipeline-DAG nodes are filled shapes with a light label inside the node, readable on either canvas; status fills are signal colours' },
     'components/RunLogPanel.jsx': { n: 0, why: '' },
     'components/DetailPanel.jsx': { n: 3, why: 'confidence bar green/amber/red: a status signal on a filled bar' },
