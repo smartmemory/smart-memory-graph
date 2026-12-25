@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased - Words on the links are readable (BUG-GRAPH-DARK-LINK-WORDS-FAINT-1, 2026-12-25)
+
+- fix: the words on the links of the graph (for example WROTE_ABOUT) have at least 4.5:1 on the canvas in Dark, at rest, selected, under the pointer and on a path. They were 1.6:1 at rest, because the graph draws them at the opacity of the link (0.6). In Light they were 2.8:1 at rest and are 4.5:1 or more now. Lines, widths, opacities, the colour of a selection and the words are unchanged, and a host that gives its own link colour (`theme.palette.edge`) keeps it.
+- test: `tests/linkWordContrast.test.js` measures the colour that is seen, from the style a real Cytoscape resolves.
+
 ## Unreleased - Replay reaches the end of the run (BUG-GRAPH-REPLAY-END-NOT-REACHED-1, 2026-12-25)
 
 - fix: the slider of the replay bar goes to the last event of the run, whatever its length, so the last part is drawn. Before, it moved in fixed steps of 0.05 s and stopped at the last step before the end (4.60 of 4.63 s).

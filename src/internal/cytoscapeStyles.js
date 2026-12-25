@@ -46,14 +46,16 @@ export function getCytoscapeStyles(theme = null, container = null) {
   const palette = theme?.palette || {};
 
   // Mode-aware fallbacks (used only when palette.* is not provided).
-  const labelColor = palette.label || (mode === 'light' ? '#0f172a' : '#cbd5e1');
+  const wordColor = mode === 'light' ? '#0f172a' : '#cbd5e1';
+  const labelColor = palette.label || wordColor;
   const labelOutline = palette.labelOutline || (mode === 'light' ? '#f8fafc' : '#0f172a');
   const selectionBorder = palette.selectionBorder || (mode === 'light' ? (theme?.ring || '#0f172a') : '#f8fafc');
   const edgeBaseColor = palette.edge || (mode === 'light' ? '#94a3b8' : '#475569');
-  // Edge LABEL text: the 8px type name needs 4.5:1, and the light line colour (#94a3b8, 2.6:1 on
-  // white) does not. Slate-600 is both modes' value (dark already used it), so dark is unchanged.
-  const edgeLabelBase = palette.edge || '#475569';
-  const edgeLabelHover = palette.edge || (mode === 'light' ? '#334155' : '#64748b');
+  // Edge LABEL text: the 8px type name needs 4.5:1 as it is SEEN. Cytoscape draws it at the opacity of
+  // the edge (0.6 at rest), so a colour that reads by itself can be faint on the canvas: slate-600 was
+  // 1.6:1 in dark and 2.8:1 in light. The colour of the node labels holds 4.5:1 at 0.6 in both modes.
+  const edgeLabelBase = palette.edge || wordColor;
+  const edgeLabelHover = palette.edge || (mode === 'light' ? wordColor : '#f8fafc');
   const defaultNodeFill = palette.node || '#94a3b8';
 
   // When a flat node color is provided, it replaces the per-type semantic
