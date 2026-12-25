@@ -3,6 +3,7 @@
 ## Unreleased - A clicked node shows that it is selected (BUG-GRAPH-DETAILS-COVER-SELECTED-NODE-1, 2026-12-25)
 
 - fix: the hover ends when the pointer leaves the canvas, also when "Node Details" slide in under it: the node wears the colour of the selection and nothing stays faded. A pointer over the details no longer hovers the nodes that lie under them.
+- fix: in a narrow pane (the details take more than half of the canvas) the view moves so that the selected node lies beside the details: on a click, on a search hit and when the pane changes size. Zoom stays, a wide pane is unchanged.
 
 ## Unreleased - Replay reaches the end of the run (BUG-GRAPH-REPLAY-END-NOT-REACHED-1, 2026-12-25)
 
