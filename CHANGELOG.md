@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased - Links away from the pointer fade (BUG-GRAPH-HOVER-LINKS-DO-NOT-FADE-1, 2026-12-25)
+
+- fix: with the pointer on a node, links away from it fade like the nodes they join. Their rule stood before the base rule of all links, which set the opacity back. A selected link and a link on a found path stay as they are.
+
+## Unreleased - A clicked node shows that it is selected (BUG-GRAPH-DETAILS-COVER-SELECTED-NODE-1, 2026-12-25)
+
+- fix: the hover ends when the pointer leaves the canvas, also when "Node Details" slide in under it: the node wears the colour of the selection and nothing stays faded. A pointer over the details no longer hovers the nodes that lie under them.
+- fix: in a narrow pane (the details take more than half of the canvas) the view moves so that the selected node lies beside the details: on a click, on a search hit and when the pane changes size. Zoom stays, a wide pane is unchanged.
+
 ## Unreleased - Words on the links are readable (BUG-GRAPH-DARK-LINK-WORDS-FAINT-1, 2026-12-25)
 
 - fix: the words on the links of the graph (for example WROTE_ABOUT) have at least 4.5:1 on the canvas in Dark, at rest, selected, under the pointer and on a path. They were 1.6:1 at rest, because the graph draws them at the opacity of the link (0.6). In Light they were 2.8:1 at rest and are 4.5:1 or more now. Lines, widths, opacities, the colour of a selection and the words are unchanged, and a host that gives its own link colour (`theme.palette.edge`) keeps it.

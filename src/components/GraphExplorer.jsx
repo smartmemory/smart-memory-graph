@@ -19,6 +19,7 @@ import { useGraphFilters } from '../hooks/useGraphFilters';
 import { useGraphStream } from '../hooks/useGraphStream';
 import { useDripFeed } from '../hooks/useDripFeed';
 import { useGraphInteraction } from '../hooks/useGraphInteraction';
+import { useSelectedNodeInView } from '../hooks/useSelectedNodeInView';
 import { useMultiHopReplay } from '../hooks/useMultiHopReplay';
 import { useUrlState } from '../hooks/useUrlState';
 import { graphNodeToCyElement, graphEdgeToCyElement } from '../internal/cytoscapeConvert';
@@ -424,6 +425,10 @@ function WorkspaceGraph({
     getViewToken: () => multiHopRef.current?.viewGeneration(),
   });
   const { snapshot, asOfTime, handleTimeTravel } = interaction;
+  const { detailsRef, bringIntoView } = useSelectedNodeInView({
+    cytoscape,
+    nodeId: interaction.detailPanelOpen ? interaction.selectedNode?.id ?? null : null,
+  });
 
   // UX-GRAPH-HIDE-EXTRACTED-BY-DEFAULT-1: memories joined only through a hidden extracted detail get
   // one lighter, direct bridge link (rule, caps and work budget in core/bridgeLinks.js). Live graph only.
@@ -845,10 +850,10 @@ function WorkspaceGraph({
       const primary = cy.getElementById(ids[0]);
       if (primary.length) {
         interaction.handleNodeClick(primary.data());
-        cy.animate({ center: { eles: primary }, duration: 300 });
+        cy.animate({ center: { eles: primary }, duration: 300, complete: bringIntoView });
       }
     }, 50);
-  }, [cytoscape, nodes, edges, stream, interaction, dripFeed]);
+  }, [cytoscape, nodes, edges, stream, interaction, dripFeed, bringIntoView]);
 
   // Decision chain highlight (stable identity: DecisionDetailBlock clears it in an effect keyed on this function).
   const { highlightElements: cyHighlight, clearHighlights: cyClearHighlights } = cytoscape;
@@ -913,10 +918,10 @@ function WorkspaceGraph({
       const node = cy.getElementById(id);
       if (node.length) {
         interaction.handleNodeClick(node.data());
-        cy.animate({ center: { eles: node }, duration: 300 });
+        cy.animate({ center: { eles: node }, duration: 300, complete: bringIntoView });
       }
     }
-  }, [cytoscape, interaction, hiddenOf, placeBesideShown, revealNodes]);
+  }, [cytoscape, interaction, hiddenOf, placeBesideShown, revealNodes, bringIntoView]);
 
   const { focusStatus, handleDecisionSelect } = useExplorerFocus({
     adapter, daemon, snapshot, asOfTime, loading, urlState, cytoscape, filters, interaction, historicalRef, restoredView,
@@ -1078,7 +1083,7 @@ function WorkspaceGraph({
         </CytoscapeCanvas>
 
         {interaction.detailPanelOpen && interaction.selectedNode && (
-          <div className="absolute right-0 top-0 bottom-0 z-30">
+          <div ref={detailsRef} className="absolute right-0 top-0 bottom-0 z-30">
             <DetailPanel
               key={JSON.stringify([workspaceId, interaction.selectedNode.id])}
               rippleCanvas={!daemon && !snapshot ? cytoscape.cy.current : null}

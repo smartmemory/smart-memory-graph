@@ -103,6 +103,49 @@ let warnedNoRing = false;
 /** Test hook: the no-ring warning is once per page. */
 export function _resetNoRingWarn() { warnedNoRing = false; }
 
+/**
+ * The hover state of the canvas: the node under the pointer wears its ring and what is not next to it fades.
+ *
+ * It ends by the node's own `mouseout`, and by the pointer leaving the canvas (a panel slides in under it, too): then
+ * cytoscape emits `mouseout` for the graph and not for the node. Outside, nothing starts a hover: cytoscape goes on
+ * reporting the nodes that lie under a panel, because it compares coordinates only. It also keeps the last node, so
+ * coming back onto that one brings no `mouseover`; the first `mousemove` on it starts the hover again.
+ */
+export function bindHover(cy, { onHover, onHoverOut }) {
+  let inside = true;
+  let resume = false;
+  const start = (evt) => {
+    if (!inside) return;
+    const node = evt.target;
+    resume = false;
+    cy.batch(() => {
+      // Dim visible non-neighbors (skip already-hidden .dimmed elements)
+      cy.elements(':visible').not(node.closedNeighborhood()).not('.dimmed').addClass('hover-dimmed');
+      // Reveal labels on this node's connected edges
+      node.connectedEdges(':visible').addClass('hover-edge-visible');
+      node.addClass('hovered');
+    });
+    onHover?.(node.data(), evt.renderedPosition || evt.position);
+  };
+  const clear = () => cy.batch(() => { cy.elements().removeClass('hover-dimmed hover-edge-visible hovered'); });
+
+  cy.on('mouseover', 'node', start);
+  cy.on('mousemove', 'node', (evt) => { if (resume) start(evt); });
+  cy.on('mouseout', 'node', () => { clear(); onHoverOut?.(); });
+  // Bridge links carry their label ("Both mention ...") only while hovered.
+  cy.on('mouseover', 'edge.bridge', (evt) => { if (inside) evt.target.addClass('hover-edge-visible'); });
+  cy.on('mouseout', 'edge.bridge', (evt) => { evt.target.removeClass('hover-edge-visible'); });
+  // The canvas itself is left or entered.
+  cy.on('mouseover', (evt) => { if (evt.target === cy) { inside = true; resume = true; } });
+  cy.on('mouseout', (evt) => {
+    if (evt.target !== cy) return;
+    inside = false;
+    const hadNode = cy.nodes('.hovered').length > 0;
+    if (hadNode || cy.edges('.hover-edge-visible').length > 0) clear();
+    if (hadNode) onHoverOut?.();
+  });
+}
+
 export function useCytoscape(containerRef, options = {}) {
   const { theme = null, mode = null, keepView = false } = options;
   const cyRef = useRef(null);
@@ -184,32 +227,9 @@ export function useCytoscape(containerRef, options = {}) {
         onNodeDblClickRef.current(node.data());
       }
     });
-    cy.on('mouseover', 'node', (evt) => {
-      const node = evt.target;
-      if (node === cy || !node.isNode()) return;
-
-      cy.batch(() => {
-        const neighborhood = node.closedNeighborhood();
-        // Dim visible non-neighbors (skip already-hidden .dimmed elements)
-        cy.elements(':visible').not(neighborhood).not('.dimmed').addClass('hover-dimmed');
-        // Reveal labels on this node's connected edges
-        node.connectedEdges(':visible').addClass('hover-edge-visible');
-        node.addClass('hovered');
-      });
-
-      if (onNodeHoverRef.current) {
-        const pos = evt.renderedPosition || evt.position;
-        onNodeHoverRef.current(node.data(), pos);
-      }
-    });
-    // Bridge links carry their label ("Both mention ...") only while hovered.
-    cy.on('mouseover', 'edge.bridge', (evt) => { evt.target.addClass('hover-edge-visible'); });
-    cy.on('mouseout', 'edge.bridge', (evt) => { evt.target.removeClass('hover-edge-visible'); });
-    cy.on('mouseout', 'node', () => {
-      cy.batch(() => {
-        cy.elements().removeClass('hover-dimmed hover-edge-visible hovered');
-      });
-      onNodeHoverOutRef.current?.();
+    bindHover(cy, {
+      onHover: (data, pos) => onNodeHoverRef.current?.(data, pos),
+      onHoverOut: () => onNodeHoverOutRef.current?.(),
     });
     cy.on('tap', (evt) => {
       if (evt.target === cy) {

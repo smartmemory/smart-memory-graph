@@ -159,13 +159,6 @@ export function getCytoscapeStyles(theme = null, container = null) {
         opacity: 0.25,
       },
     },
-    // Non-neighbor edges dimmed on hover
-    {
-      selector: 'edge.hover-dimmed',
-      style: {
-        opacity: 0.1,
-      },
-    },
     // Base edge style
     {
       selector: 'edge',
@@ -189,6 +182,13 @@ export function getCytoscapeStyles(theme = null, container = null) {
         'text-outline-width': 1,
         'text-outline-color': labelOutline,
         'text-rotation': 'autorotate',
+      },
+    },
+    // Non-neighbor edges dimmed on hover. After the base edge rule, which would set the opacity back
+    {
+      selector: 'edge.hover-dimmed',
+      style: {
+        opacity: 0.1,
       },
     },
     // UX-GRAPH-HIDE-EXTRACTED-BY-DEFAULT-1: a bridge link stands in for a hidden extracted detail
