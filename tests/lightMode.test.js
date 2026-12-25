@@ -112,7 +112,10 @@ describe('light vs dark differ only in label / edge / outline / selection fields
   };
   const light = flat(getCytoscapeStyles({ mode: 'light' }));
   const dark = flat(getCytoscapeStyles({ mode: 'dark' }));
-  const diff = Object.keys(light).filter((k) => light[k] !== dark[k]).sort();
+  // The ripple of a decision's effects has its own colours for each mode (since a34d466), so it is checked apart.
+  const differing = Object.keys(light).filter((k) => light[k] !== dark[k]).sort();
+  const isRipple = (k) => /\.ripple-[a-z]+ \| /.test(k);
+  const diff = differing.filter((k) => !isRipple(k));
 
   it('the set of differing fields is exactly the expected list', () => {
     expect(diff).toEqual([
@@ -128,6 +131,12 @@ describe('light vs dark differ only in label / edge / outline / selection fields
       'node.lod-cluster | color',
       'node:selected | border-color',
     ]);
+  });
+
+  it('the ripple differs in its colours only', () => {
+    const ripple = differing.filter(isRipple);
+    expect(ripple.length).toBeGreaterThan(0);
+    expect(ripple.filter((k) => !k.endsWith('-color'))).toEqual([]);
   });
 
   it('has the same keys in both modes and no fill, size, shape or hue differs', () => {
