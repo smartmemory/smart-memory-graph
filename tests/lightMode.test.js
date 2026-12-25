@@ -70,11 +70,11 @@ describe('light defaults', () => {
     { field: 'node label outline', sel: 'node', prop: 'text-outline-color', light: '#f8fafc', dark: '#0f172a' },
     { field: 'edge line', sel: 'edge', prop: 'line-color', light: '#94a3b8', dark: '#475569' },
     { field: 'edge arrow', sel: 'edge', prop: 'target-arrow-color', light: '#94a3b8', dark: '#475569' },
-    { field: 'edge label', sel: 'edge', prop: 'color', light: '#475569', dark: '#475569' },
+    { field: 'edge label', sel: 'edge', prop: 'color', light: '#0f172a', dark: '#cbd5e1' },
     { field: 'edge label outline', sel: 'edge', prop: 'text-outline-color', light: '#f8fafc', dark: '#0f172a' },
     { field: 'selected node border (no ring)', sel: 'node:selected', prop: 'border-color', light: '#0f172a', dark: '#f8fafc' },
     { field: 'selected edge line (no ring)', sel: 'edge:selected', prop: 'line-color', light: '#0f172a', dark: '#f8fafc' },
-    { field: 'edge label on hover', sel: 'edge.hover-edge-visible', prop: 'color', light: '#334155', dark: '#64748b' },
+    { field: 'edge label on hover', sel: 'edge.hover-edge-visible', prop: 'color', light: '#0f172a', dark: '#f8fafc' },
     { field: 'LOD cluster label', sel: 'node.lod-cluster', prop: 'color', light: '#475569', dark: '#94a3b8' },
   ];
   for (const r of ROWS) {
@@ -116,6 +116,7 @@ describe('light vs dark differ only in label / edge / outline / selection fields
 
   it('the set of differing fields is exactly the expected list', () => {
     expect(diff).toEqual([
+      'edge | color',
       'edge | line-color',
       'edge | target-arrow-color',
       'edge | text-outline-color',
