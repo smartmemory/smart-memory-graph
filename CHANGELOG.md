@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased - A clicked node shows that it is selected (BUG-GRAPH-DETAILS-COVER-SELECTED-NODE-1, 2026-12-25)
+
+- fix: the hover ends when the pointer leaves the canvas, also when "Node Details" slide in under it: the node wears the colour of the selection and nothing stays faded. A pointer over the details no longer hovers the nodes that lie under them.
+
 ## Unreleased - Replay reaches the end of the run (BUG-GRAPH-REPLAY-END-NOT-REACHED-1, 2026-12-25)
 
 - fix: the slider of the replay bar goes to the last event of the run, whatever its length, so the last part is drawn. Before, it moved in fixed steps of 0.05 s and stopped at the last step before the end (4.60 of 4.63 s).
